@@ -102,23 +102,78 @@ export const TRAINS_DB: TrainEntry[] = [
   { number: '12959', name: 'Dadar Shatabdi Express', from: 'Dadar', fromCode: 'DR', to: 'Ahmedabad', toCode: 'ADI' },
   { number: '15005', name: 'Rapti Sagar Express', from: 'Guwahati', fromCode: 'GHY', to: 'Delhi Anand Vihar', toCode: 'ANVT' },
   { number: '12595', name: 'Gorakhpur Express', from: 'Anand Vihar Terminal', fromCode: 'ANVT', to: 'Gorakhpur', toCode: 'GKP' },
+  // Intercity / Named Expresses
+  { number: '12311', name: 'Kalka Mail', from: 'Howrah', fromCode: 'HWH', to: 'Kalka', toCode: 'CDG' },
+  { number: '12312', name: 'Kalka Mail', from: 'Kalka', fromCode: 'CDG', to: 'Howrah', toCode: 'HWH' },
+  { number: '14673', name: 'Shaheed Express', from: 'Jaynagar', fromCode: 'JYG', to: 'Amritsar Junction', toCode: 'ASR' },
+  { number: '14674', name: 'Shaheed Express', from: 'Amritsar Junction', fromCode: 'ASR', to: 'Jaynagar', toCode: 'JYG' },
+  { number: '12559', name: 'Shiv Ganga Express', from: 'New Delhi', fromCode: 'NDLS', to: 'Varanasi Junction', toCode: 'BSB' },
+  { number: '12560', name: 'Shiv Ganga Express', from: 'Varanasi Junction', fromCode: 'BSB', to: 'New Delhi', toCode: 'NDLS' },
+  { number: '12393', name: 'Sampoorna Kranti Express', from: 'New Delhi', fromCode: 'NDLS', to: 'Rajendranagar', toCode: 'RJPB' },
+  { number: '12394', name: 'Sampoorna Kranti Express', from: 'Rajendranagar', fromCode: 'RJPB', to: 'New Delhi', toCode: 'NDLS' },
+  { number: '12801', name: 'Purushottam Express', from: 'New Delhi', fromCode: 'NDLS', to: 'Puri', toCode: 'PURI' },
+  { number: '12802', name: 'Purushottam Express', from: 'Puri', fromCode: 'PURI', to: 'New Delhi', toCode: 'NDLS' },
+  { number: '12875', name: 'Neelachal Express', from: 'Anand Vihar Terminal', fromCode: 'ANVT', to: 'Puri', toCode: 'PURI' },
+  { number: '12876', name: 'Neelachal Express', from: 'Puri', fromCode: 'PURI', to: 'Anand Vihar Terminal', toCode: 'ANVT' },
+  { number: '12397', name: 'Mahabodhi Express', from: 'Anand Vihar Terminal', fromCode: 'ANVT', to: 'Gaya Junction', toCode: 'GAYA' },
+  { number: '12398', name: 'Mahabodhi Express', from: 'Gaya Junction', fromCode: 'GAYA', to: 'Anand Vihar Terminal', toCode: 'ANVT' },
+  { number: '12553', name: 'Vaishali Express', from: 'Anand Vihar Terminal', fromCode: 'ANVT', to: 'Barauni Junction', toCode: 'BJU' },
+  { number: '12554', name: 'Vaishali Express', from: 'Barauni Junction', fromCode: 'BJU', to: 'Anand Vihar Terminal', toCode: 'ANVT' },
+  { number: '22411', name: 'Arunachal Express', from: 'New Delhi', fromCode: 'NDLS', to: 'Naharlagun', toCode: 'NHLN' },
+  { number: '22412', name: 'Arunachal Express', from: 'Naharlagun', fromCode: 'NHLN', to: 'New Delhi', toCode: 'NDLS' },
+  { number: '12419', name: 'Gomti Express', from: 'New Delhi', fromCode: 'NDLS', to: 'Lucknow', toCode: 'LKO' },
+  { number: '12420', name: 'Gomti Express', from: 'Lucknow', fromCode: 'LKO', to: 'New Delhi', toCode: 'NDLS' },
+  // Humsafar Express
+  { number: '12595', name: 'Humsafar Express', from: 'Anand Vihar Terminal', fromCode: 'ANVT', to: 'Gorakhpur', toCode: 'GKP' },
+  { number: '22501', name: 'New Tinsukia Humsafar Express', from: 'New Delhi', fromCode: 'NDLS', to: 'New Tinsukia', toCode: 'NTSK' },
+  { number: '82651', name: 'Jodhpur Humsafar Express', from: 'Jodhpur Junction', fromCode: 'JU', to: 'Hazrat Nizamuddin', toCode: 'NZM' },
+  // Garib Rath
+  { number: '12203', name: 'Garib Rath Express', from: 'Saharsa Junction', fromCode: 'SHC', to: 'Amritsar Junction', toCode: 'ASR' },
+  { number: '12204', name: 'Garib Rath Express', from: 'Amritsar Junction', fromCode: 'ASR', to: 'Saharsa Junction', toCode: 'SHC' },
+  { number: '12215', name: 'Garib Rath Express', from: 'Bandra Terminus', fromCode: 'BDTS', to: 'Hazrat Nizamuddin', toCode: 'NZM' },
+  // Jan Shatabdi
+  { number: '12051', name: 'Dadar Jan Shatabdi Express', from: 'Dadar', fromCode: 'DR', to: 'Madgaon', toCode: 'MAO' },
+  { number: '12052', name: 'Madgaon Jan Shatabdi Express', from: 'Madgaon', fromCode: 'MAO', to: 'Dadar', toCode: 'DR' },
+  { number: '12067', name: 'Goa Jan Shatabdi Express', from: 'Hazrat Nizamuddin', fromCode: 'NZM', to: 'Ernakulam Junction', toCode: 'ERS' },
+  { number: '12055', name: 'Dehradun Jan Shatabdi Express', from: 'New Delhi', fromCode: 'NDLS', to: 'Dehradun', toCode: 'DDN' },
+  // Other popular named trains
+  { number: '12357', name: 'Durgiana Express', from: 'Kolkata', fromCode: 'KOAA', to: 'Amritsar Junction', toCode: 'ASR' },
+  { number: '12358', name: 'Durgiana Express', from: 'Amritsar Junction', fromCode: 'ASR', to: 'Kolkata', toCode: 'KOAA' },
+  { number: '12237', name: 'Begampura Express', from: 'Patna Junction', fromCode: 'PNBE', to: 'Amritsar Junction', toCode: 'ASR' },
+  { number: '12238', name: 'Begampura Express', from: 'Amritsar Junction', fromCode: 'ASR', to: 'Patna Junction', toCode: 'PNBE' },
+  { number: '19023', name: 'Mumbai FBD Express', from: 'Firozabad', fromCode: 'FBD', to: 'Mumbai Central', toCode: 'MMCT' },
+  { number: '12489', name: 'Bikaner Humsafar Express', from: 'Bikaner Junction', fromCode: 'BKN', to: 'Secunderabad Junction', toCode: 'SC' },
+  { number: '22429', name: 'Lucknow Humsafar Express', from: 'New Delhi', fromCode: 'NDLS', to: 'Lucknow', toCode: 'LKO' },
 ];
 
 /**
  * Search trains from the static database.
  * Matches against number, name, from/to station names and codes.
+ * Priority: exact number match > number prefix > name/station match
  */
 export function searchLocalTrains(query: string): TrainEntry[] {
   const q = query.trim().toLowerCase();
   if (!q) return TRAINS_DB.slice(0, 12); // Return popular trains if no query
 
-  return TRAINS_DB.filter(
-    (t) =>
-      t.number.startsWith(q) ||
+  const exactNumber: TrainEntry[] = [];
+  const prefixNumber: TrainEntry[] = [];
+  const nameOrStation: TrainEntry[] = [];
+
+  for (const t of TRAINS_DB) {
+    if (t.number === q) {
+      exactNumber.push(t);
+    } else if (t.number.startsWith(q)) {
+      prefixNumber.push(t);
+    } else if (
       t.name.toLowerCase().includes(q) ||
       t.from.toLowerCase().includes(q) ||
       t.to.toLowerCase().includes(q) ||
-      t.fromCode.toLowerCase().includes(q) ||
-      t.toCode.toLowerCase().includes(q)
-  ).slice(0, 15);
+      t.fromCode.toLowerCase() === q ||
+      t.toCode.toLowerCase() === q
+    ) {
+      nameOrStation.push(t);
+    }
+  }
+
+  return [...exactNumber, ...prefixNumber, ...nameOrStation].slice(0, 15);
 }

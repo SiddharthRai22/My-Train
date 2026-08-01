@@ -1,6 +1,6 @@
 {
-  "name": "RailGaadi – Live Train Tracker",
-  "short_name": "RailGaadi",
+  "name": "My Train – Live Train Tracker",
+  "short_name": "My Train",
   "description": "Real-time Indian Railways tracking with interactive maps, delay analytics, and weather intelligence.",
   "start_url": "/",
   "display": "standalone",

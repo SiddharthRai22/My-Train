@@ -65,11 +65,24 @@ export default function HomePage() {
   const { recentSearches, addRecentSearch, clearRecentSearches } = useSearchStore();
   const [inputValue, setInputValue] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState<number>(-1);
   const debouncedQuery = useDebounce(inputValue, 350);
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const { data: searchResults, isLoading, isError } = useTrainSearch(debouncedQuery);
+  const { data: searchResults, isLoading, isError, isLiveSearch } = useTrainSearch(debouncedQuery);
+
+  // Whether the user typed a numeric-only train number that yielded zero DB matches
+  const isNumericQuery = /^\d{4,5}$/.test(inputValue.trim());
+  // No results: not loading, not error, and array is empty
+  const hasNoDbResults = !isLoading && !isError && Array.isArray(searchResults) && searchResults.length === 0;
+  // Show the direct-track button ONLY when there are 0 results for a numeric query
+  const showDirectTrack = isNumericQuery && hasNoDbResults;
+
+  // Reset selected index when search input changes
+  useEffect(() => {
+    setSelectedIndex(-1);
+  }, [inputValue]);
 
   // ⌘K shortcut
   useEffect(() => {
@@ -106,15 +119,60 @@ export default function HomePage() {
     router.push(`/train/${train.number}`);
   };
 
+  const handleTrackDirect = (trainNumber: string) => {
+    setIsSearchOpen(false);
+    setInputValue('');
+    router.push(`/train/${trainNumber}`);
+  };
+
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && inputValue.trim()) {
-      const first = searchResults?.[0];
-      if (first) handleSelect(first);
-      else router.push(`/train/${inputValue.trim()}`);
-    }
+    const hasResults = searchResults && searchResults.length > 0;
+
     if (e.key === 'Escape') {
       setIsSearchOpen(false);
       inputRef.current?.blur();
+      return;
+    }
+
+    if (!hasResults) {
+      if (e.key === 'Enter' && inputValue.trim()) {
+        e.preventDefault();
+        // ONLY navigate directly if query is a valid numeric train number
+        // Never pass a train name as a URL param — it causes the API fallback
+        // to generate a fake "Express Train #[name]" journey
+        if (isNumericQuery) {
+          handleTrackDirect(inputValue.trim());
+        }
+        // For name queries with no results: do nothing, let user see the
+        // "No matching trains found" message and type a train number
+      }
+      return;
+    }
+
+    // Has DB results — keyboard navigate through them
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setSelectedIndex((prev) => (prev < searchResults.length - 1 ? prev + 1 : 0));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setSelectedIndex((prev) => (prev > 0 ? prev - 1 : searchResults.length - 1));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (selectedIndex >= 0 && selectedIndex < searchResults.length) {
+        // User explicitly navigated with arrow keys — select highlighted item
+        handleSelect(searchResults[selectedIndex]);
+      } else {
+        // No arrow-key selection — try exact number match, then first result
+        // (safe because we only navigate via train.number, never raw input text)
+        const exact = searchResults.find((t) => t.number === inputValue.trim());
+        if (exact) {
+          handleSelect(exact);
+        } else if (searchResults.length === 1) {
+          // Only one result — it's unambiguous, select it
+          handleSelect(searchResults[0]);
+        }
+        // Multiple results & no exact match: require user to pick from list
+      }
     }
   };
 
@@ -123,21 +181,23 @@ export default function HomePage() {
   return (
     <div className="space-y-10 py-2">
       {/* ─── Hero ───────────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden rounded-3xl hero-noise">
-        {/* Layered gradient background */}
-        <div className="absolute inset-0 bg-gradient-to-br from-slate-950 via-blue-950/60 to-slate-950 rounded-3xl" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgba(59,130,246,0.18)_0%,transparent_60%)] rounded-3xl" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_80%,rgba(6,182,212,0.12)_0%,transparent_60%)] rounded-3xl" />
-        {/* Grid pattern */}
-        <div
-          className="absolute inset-0 rounded-3xl opacity-[0.04]"
-          style={{
-            backgroundImage: `linear-gradient(rgba(255,255,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.8) 1px, transparent 1px)`,
-            backgroundSize: '60px 60px',
-          }}
-        />
+      <section className="relative rounded-3xl">
+        {/* Layered gradient background - clipped inside background container */}
+        <div className="absolute inset-0 overflow-hidden rounded-3xl hero-noise pointer-events-none">
+          <div className="absolute inset-0 bg-gradient-to-br from-slate-950 via-blue-950/60 to-slate-950" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgba(59,130,246,0.18)_0%,transparent_60%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_80%,rgba(6,182,212,0.12)_0%,transparent_60%)]" />
+          {/* Grid pattern */}
+          <div
+            className="absolute inset-0 opacity-[0.04]"
+            style={{
+              backgroundImage: `linear-gradient(rgba(255,255,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.8) 1px, transparent 1px)`,
+              backgroundSize: '60px 60px',
+            }}
+          />
+        </div>
 
-        <div className="relative z-10 px-6 py-12 sm:px-12 sm:py-16 text-center">
+        <div className="relative z-20 px-6 py-12 sm:px-12 sm:py-16 text-center">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
@@ -173,10 +233,10 @@ export default function HomePage() {
             <div className="mt-8 relative max-w-xl mx-auto text-left">
               <div
                 className={cn(
-                  'flex items-center gap-3 rounded-2xl px-4 py-3.5 transition-all duration-300',
-                  'bg-white/5 border backdrop-blur-xl',
+                  'flex items-center gap-3 rounded-2xl px-4 py-3.5 transition-all duration-300 shadow-xl',
+                  'bg-slate-900/80 border backdrop-blur-2xl',
                   isSearchOpen
-                    ? 'border-blue-500/50 shadow-glow ring-1 ring-blue-500/20'
+                    ? 'border-blue-500/60 shadow-glow ring-2 ring-blue-500/20'
                     : 'border-white/10 hover:border-white/20'
                 )}
               >
@@ -214,16 +274,16 @@ export default function HomePage() {
                 </kbd>
               </div>
 
-              {/* Search Dropdown */}
+              {/* Search Dropdown Overlay */}
               <AnimatePresence>
                 {showDropdown && (
                   <motion.div
                     ref={dropdownRef}
-                    initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                    initial={{ opacity: 0, y: 8, scale: 0.98 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                    transition={{ duration: 0.15 }}
-                    className="absolute left-0 right-0 top-full mt-2 z-50 max-h-[360px] overflow-y-auto rounded-2xl border border-white/10 bg-slate-900/95 backdrop-blur-xl p-3 shadow-glass"
+                    transition={{ duration: 0.15, ease: 'easeOut' }}
+                    className="absolute left-0 right-0 top-full mt-2.5 z-50 max-h-[380px] overflow-y-auto rounded-2xl border border-blue-500/25 bg-slate-900/95 backdrop-blur-2xl p-3 shadow-[0_20px_50px_rgba(0,0,0,0.6)] ring-1 ring-white/10"
                   >
                     {/* Error state */}
                     {isError && (
@@ -233,8 +293,22 @@ export default function HomePage() {
                       </div>
                     )}
 
-                    {/* Loading skeleton */}
-                    {isLoading && !searchResults && (
+                    {/* Live API loading state */}
+                    {isLoading && isLiveSearch && (
+                      <div className="py-5 flex flex-col items-center gap-3 text-xs text-slate-400">
+                        <div className="flex items-center gap-2.5">
+                          <span className="relative flex h-3 w-3">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
+                            <span className="relative inline-flex rounded-full h-3 w-3 bg-blue-500" />
+                          </span>
+                          <span className="text-slate-300 font-semibold">Searching all trains...</span>
+                        </div>
+                        <p className="text-slate-600 text-center">Looking up "{debouncedQuery}" across all Indian Railways</p>
+                      </div>
+                    )}
+
+                    {/* Regular local DB loading skeleton (should rarely show) */}
+                    {isLoading && !isLiveSearch && (
                       <div className="space-y-2 py-1">
                         {[1, 2, 3].map((i) => (
                           <div key={i} className="h-14 rounded-xl skeleton" />
@@ -242,61 +316,129 @@ export default function HomePage() {
                       </div>
                     )}
 
-                    {/* No results */}
-                    {!isLoading && !isError && searchResults && searchResults.length === 0 && (
-                      <div className="py-6 text-center text-xs text-slate-500">
-                        No trains found. Try a number like <strong className="text-slate-300">12951</strong> or name like <strong className="text-slate-300">Rajdhani</strong>.
+                    {/* No results after both local + live search */}
+                    {hasNoDbResults && !isLoading && (
+                      <div className="py-4 space-y-3">
+                        {!isNumericQuery && (
+                          <div className="text-center text-xs text-slate-400 space-y-2 py-2">
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-400 font-semibold text-xs mb-1">
+                              <AlertCircle className="h-3.5 w-3.5" />
+                              No train found for "{inputValue.trim()}"
+                            </div>
+                            <p className="text-slate-500 leading-relaxed max-w-xs mx-auto">
+                              No live or offline train matched this name.<br />
+                              Try using the train's <span className="text-white font-semibold">5-digit number</span> — e.g.{' '}
+                              <span className="font-mono text-blue-400 font-bold">12951</span> or{' '}
+                              <span className="font-mono text-blue-400 font-bold">14674</span>
+                            </p>
+                          </div>
+                        )}
+                        {isNumericQuery && !/^\d{5}$/.test(inputValue.trim()) && (
+                          <div className="text-center text-xs text-slate-400 space-y-2 py-2">
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 font-semibold text-xs mb-1">
+                              <AlertCircle className="h-3.5 w-3.5" />
+                              Invalid Train Number Length
+                            </div>
+                            <p className="text-slate-500 leading-relaxed max-w-xs mx-auto">
+                              Indian Railways train numbers must be <span className="text-white font-semibold">5 digits</span>.<br />
+                              Please check your input <span className="font-mono text-amber-300 font-bold">#{inputValue.trim()}</span> for typos.
+                            </p>
+                          </div>
+                        )}
+                        {showDirectTrack && /^\d{5}$/.test(inputValue.trim()) && (
+                          <>
+                            <div className="text-center text-xs text-slate-400 pb-1">
+                              Train <span className="font-mono text-white font-bold">#{inputValue.trim()}</span> is not in offline DB — search live:
+                            </div>
+                            <button
+                              onClick={() => handleTrackDirect(inputValue.trim())}
+                              className="w-full flex items-center justify-between rounded-xl px-3.5 py-3 bg-gradient-to-r from-blue-500/20 to-cyan-500/10 text-blue-300 text-sm font-semibold hover:from-blue-500/30 hover:to-cyan-500/20 transition-all border border-blue-500/30"
+                            >
+                              <div className="flex items-center gap-3">
+                                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500 text-white flex-shrink-0">
+                                  <Train className="h-4 w-4" />
+                                </div>
+                                <div className="text-left">
+                                  <div className="font-mono font-bold text-white text-base">#{inputValue.trim()}</div>
+                                  <div className="text-[11px] text-slate-400 font-normal">Track train live via RailRadar →</div>
+                                </div>
+                              </div>
+                              <ArrowRight className="h-5 w-5 text-cyan-400" />
+                            </button>
+                          </>
+                        )}
                       </div>
-                    )}
-
-                    {/* Direct number search */}
-                    {inputValue && /^\d{4,5}$/.test(inputValue.trim()) && (
-                      <button
-                        onClick={() => router.push(`/train/${inputValue.trim()}`)}
-                        className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 mb-2 bg-blue-500/15 text-blue-400 text-xs font-bold hover:bg-blue-500/25 hover:text-blue-300 transition-all border border-blue-500/20"
-                      >
-                        <Train className="h-4 w-4" />
-                        <span>Track train #{inputValue.trim()} live →</span>
-                      </button>
                     )}
 
                     {/* Results */}
                     {searchResults && searchResults.length > 0 && (
                       <div className="space-y-1">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500 px-1 pb-1">
-                          {inputValue ? 'Matching Trains' : 'Popular Trains'}
-                        </p>
-                        {searchResults.map((train) => (
-                          <button
-                            key={train.id}
-                            onClick={() => handleSelect(train)}
-                            className="w-full group flex items-center justify-between rounded-xl p-3 transition-all duration-150 hover:bg-white/5 border border-transparent hover:border-blue-500/20 text-left"
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-400 group-hover:bg-blue-500/20 transition-colors border border-blue-500/10">
-                                <Train className="h-4 w-4" />
-                              </div>
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="rounded-md bg-white/8 border border-white/10 px-1.5 py-0.5 font-mono text-[11px] font-bold text-blue-300 flex-shrink-0">
-                                    {train.number}
-                                  </span>
-                                  <span className="font-semibold text-white text-sm truncate">
-                                    {train.name}
-                                  </span>
+                        <div className="flex items-center justify-between px-2 py-1 mb-1">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                            {isLiveSearch && (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-blue-500/15 border border-blue-500/25 text-blue-400 text-[9px] font-bold tracking-wider">
+                                <span className="h-1 w-1 rounded-full bg-blue-400 animate-pulse" />
+                                LIVE
+                              </span>
+                            )}
+                            {inputValue ? 'Matching Trains' : 'Popular Trains'}
+                          </span>
+                          <span className="text-[10px] font-mono font-medium text-slate-500">
+                            {searchResults.length} result{searchResults.length > 1 ? 's' : ''}
+                          </span>
+                        </div>
+                        {searchResults.map((train, index) => {
+                          const isSelected = selectedIndex === index;
+                          return (
+                            <button
+                              key={train.id}
+                              onClick={() => handleSelect(train)}
+                              onMouseEnter={() => setSelectedIndex(index)}
+                              className={cn(
+                                'w-full group flex items-center justify-between rounded-xl p-3 transition-all duration-150 text-left border',
+                                isSelected
+                                  ? 'bg-blue-500/15 border-blue-500/40 text-white shadow-sm'
+                                  : 'bg-transparent border-transparent hover:bg-white/5 hover:border-white/10 text-slate-200'
+                              )}
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className={cn(
+                                  'flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl transition-colors border',
+                                  isSelected
+                                    ? 'bg-blue-500 text-white border-blue-400 shadow-glow-sm'
+                                    : 'bg-blue-500/10 text-blue-400 border-blue-500/15 group-hover:bg-blue-500/20 group-hover:text-blue-300'
+                                )}>
+                                  <Train className="h-4 w-4" />
                                 </div>
-                                {(train.origin.name || train.destination.name) && (
-                                  <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-500 truncate">
-                                    <span>{train.origin.name} ({train.origin.code})</span>
-                                    <ArrowRight className="h-2.5 w-2.5 flex-shrink-0" />
-                                    <span>{train.destination.name} ({train.destination.code})</span>
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="rounded-md bg-blue-500/15 border border-blue-500/25 px-1.5 py-0.5 font-mono text-[11px] font-bold text-blue-300 flex-shrink-0">
+                                      {train.number}
+                                    </span>
+                                    <span className="font-semibold text-white text-sm truncate group-hover:text-blue-300 transition-colors">
+                                      {train.name}
+                                    </span>
                                   </div>
-                                )}
+                                  {(train.origin.name || train.destination.name) && (
+                                    <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-400 truncate">
+                                      <span className="font-medium text-slate-300">{train.origin.name}</span>
+                                      <span className="text-slate-500 font-mono text-[10px]">({train.origin.code})</span>
+                                      <ArrowRight className="h-3 w-3 text-slate-500 flex-shrink-0" />
+                                      <span className="font-medium text-slate-300">{train.destination.name}</span>
+                                      <span className="text-slate-500 font-mono text-[10px]">({train.destination.code})</span>
+                                    </div>
+                                  )}
+                                </div>
                               </div>
-                            </div>
-                            <ArrowRight className="h-4 w-4 text-slate-600 flex-shrink-0 group-hover:text-blue-400 group-hover:translate-x-0.5 transition-all" />
-                          </button>
-                        ))}
+                              <ArrowRight className={cn(
+                                'h-4 w-4 flex-shrink-0 transition-all duration-200 ml-2',
+                                isSelected
+                                  ? 'text-blue-400 translate-x-0.5'
+                                  : 'text-slate-600 group-hover:text-blue-400 group-hover:translate-x-0.5'
+                              )} />
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
                   </motion.div>

@@ -4,9 +4,10 @@ import React, {
   useRef,
   useEffect,
   useCallback,
+  useState,
   memo,
 } from 'react';
-import { CheckCircle2, Circle, MapPin } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import { Station } from '@/types/train';
 import { formatDelay } from '@/utils/format';
 import { cn } from '@/utils/cn';
@@ -257,46 +258,92 @@ export function Timeline({
   className,
 }: TimelineProps) {
   const virtuosoRef = useRef<VirtuosoHandle>(null);
-  const hasScrolled = useRef(false);
+  // Track the last index we successfully auto-scrolled to (-1 = never)
+  const scrolledToIndex = useRef<number>(-1);
+  // Toggle: show only halting stations (default) vs all stations
+  const [showAllStations, setShowAllStations] = useState(false);
 
-  // Find the current station index
-  const currentIndex = stations.findIndex(
+  // Filter to only halting stations unless showAllStations is on
+  // A station is a halt if it has isHalt===true, or if it's the origin/destination
+  const displayedStations = showAllStations
+    ? stations
+    : stations.filter((s, i) => {
+        const isHalt = (s as any).isHalt;
+        // If the API didn't send isHalt info, fallback: show all (no false negatives)
+        if (isHalt === undefined) return true;
+        // Always show current/first/last even if not marked as halt
+        return isHalt === true || i === 0 || i === stations.length - 1 || s.status === 'current';
+      });
+
+  // Find the current station index (explicit current status OR matching code)
+  const currentIndex = displayedStations.findIndex(
     (s) => s.status === 'current' || s.code === currentStationCode
   );
-  const targetIndex = currentIndex >= 0 ? currentIndex : 0;
+
+  // Fallback: if no explicit current station, use the LAST passed station
+  // (train is between stations — show from where it just departed)
+  const lastPassedIndex = (() => {
+    let last = -1;
+    for (let i = 0; i < displayedStations.length; i++) {
+      if (displayedStations[i].status === 'passed') last = i;
+    }
+    return last;
+  })();
+
+  // Best scroll target: explicit current > last passed > first station
+  const targetIndex = currentIndex >= 0
+    ? currentIndex
+    : lastPassedIndex >= 0
+    ? lastPassedIndex
+    : 0;
 
   // Counts for header display
   const passedCount = stations.filter((s) => s.status === 'passed').length;
   const upcomingCount = stations.filter((s) => s.status === 'upcoming').length;
 
-  // Auto-scroll to current station on initial load
+  // Auto-scroll whenever we have stations and the target changes
   useEffect(() => {
-    if (hasScrolled.current) return;
+    if (displayedStations.length === 0) return;
+    // Already scrolled to this exact index — skip
+    if (scrolledToIndex.current === targetIndex) return;
+
     const timer = setTimeout(() => {
-      if (virtuosoRef.current && stations.length > 0) {
-        hasScrolled.current = true;
-        virtuosoRef.current.scrollToIndex({
-          index: targetIndex,
-          align: 'center',
-          behavior: 'smooth',
-        });
-      }
-    }, 500);
+      if (!virtuosoRef.current) return;
+      scrolledToIndex.current = targetIndex;
+      virtuosoRef.current.scrollToIndex({
+        index: targetIndex,
+        align: 'center',
+        behavior: 'auto', // instant — no visible sweep through hundreds of items
+      });
+    }, 100); // short delay so Virtuoso has initialised
     return () => clearTimeout(timer);
-  }, [targetIndex, stations.length]);
+  }, [targetIndex, displayedStations.length]);
 
   // Row renderer — memoized
   const renderItem: ItemContent<Station, unknown> = useCallback(
     (index) => (
       <StationRow
-        station={stations[index]}
+        station={displayedStations[index]}
         index={index}
-        total={stations.length}
+        total={displayedStations.length}
         currentStationCode={currentStationCode}
       />
     ),
-    [stations, currentStationCode]
+    [displayedStations, currentStationCode]
   );
+
+  // "Jump to current" handler
+  const handleJumpToCurrent = useCallback(() => {
+    scrolledToIndex.current = -1; // allow re-scroll
+    virtuosoRef.current?.scrollToIndex({
+      index: targetIndex,
+      align: 'center',
+      behavior: 'smooth',
+    });
+    setTimeout(() => {
+      scrolledToIndex.current = targetIndex;
+    }, 700);
+  }, [targetIndex]);
 
   return (
     <div
@@ -320,9 +367,27 @@ export function Timeline({
             </h3>
           </div>
 
-          <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-mono font-semibold text-slate-400">
-            {stations.length} stops
-          </span>
+          <div className="flex items-center gap-2">
+            {/* Halts toggle */}
+            <button
+              onClick={() => {
+                setShowAllStations((v) => !v);
+                scrolledToIndex.current = -1; // re-center after toggle
+              }}
+              className={cn(
+                'flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold transition-all border',
+                showAllStations
+                  ? 'bg-white/8 border-white/15 text-slate-400 hover:bg-white/12'
+                  : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400 hover:bg-emerald-500/20'
+              )}
+            >
+              <span className={cn('h-1.5 w-1.5 rounded-full', showAllStations ? 'bg-slate-500' : 'bg-emerald-400')} />
+              {showAllStations ? 'All Stops' : 'Halts Only'}
+            </button>
+            <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-mono font-semibold text-slate-400">
+              {displayedStations.length}{!showAllStations && stations.length !== displayedStations.length && <span className="text-slate-600">/{stations.length}</span>}
+            </span>
+          </div>
         </div>
 
         {/* Sub-stats row */}
@@ -380,12 +445,13 @@ export function Timeline({
 
         <Virtuoso
           ref={virtuosoRef}
-          totalCount={stations.length}
+          totalCount={displayedStations.length}
           itemContent={renderItem}
           style={{ height: '100%' }}
-          overscan={5}
-          increaseViewportBy={{ top: 400, bottom: 400 }}
+          overscan={8}
+          increaseViewportBy={{ top: 600, bottom: 600 }}
           className="timeline-scroll-hide"
+          initialTopMostItemIndex={targetIndex}
           components={{
             // Custom scroller with hidden scrollbar
             Scroller: React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ style, ...props }, ref) => (
@@ -405,15 +471,9 @@ export function Timeline({
         <span className="text-[10px] text-slate-600">
           Scroll up for previous · down for upcoming
         </span>
-        {currentIndex >= 0 && (
+        {targetIndex > 0 && (
           <button
-            onClick={() => {
-              virtuosoRef.current?.scrollToIndex({
-                index: targetIndex,
-                align: 'center',
-                behavior: 'smooth',
-              });
-            }}
+            onClick={handleJumpToCurrent}
             className="text-[10px] font-semibold text-blue-400 hover:text-blue-300 transition-colors flex items-center gap-1"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-blue-400 animate-pulse" />

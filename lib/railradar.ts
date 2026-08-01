@@ -150,7 +150,11 @@ function normaliseRouteStop(stop: RRRouteStop, stationMap: Map<string, RRStation
     distanceKm: Math.round(stop.distance || 0),
     status: stStatus,
     platform: stop.platform,
-  };
+    haltMinutes: stop.isHalt ? (stop.scheduledDeparture && stop.scheduledArrival
+      ? undefined  // can be computed if needed
+      : undefined) : undefined,
+    isHalt: stop.isHalt,
+  } as Station & { isHalt: boolean };
 }
 
 function interpolatePolyline(coords: [number, number][], pct: number): [number, number] {
@@ -193,7 +197,12 @@ function normaliseLiveResponse(raw: RRLiveResponse, routeGeo?: [number, number][
   if (train.source) stationMap.set(train.source.code, train.source);
   if (train.destination) stationMap.set(train.destination.code, train.destination);
 
-  const relevantStops = raw.route.filter((s) => s.isHalt || s.stationCode || s.station?.code);
+  // Only keep stops where the train actually halts (isHalt === true).
+  // Always keep origin (first stop) and destination (last stop) regardless.
+  const allStops = raw.route.filter((s) => s.stationCode || s.station?.code);
+  const relevantStops = allStops.filter((s, i) =>
+    s.isHalt === true || i === 0 || i === allStops.length - 1
+  );
   const totalDistanceKm = train.distance || Math.round(relevantStops[relevantStops.length - 1]?.distance || 0);
 
   const stations = relevantStops.map((s) => {
@@ -294,14 +303,13 @@ async function fetchRouteGeometry(trainNumber: string): Promise<[number, number]
 // ─── Fallback Journey Generator ──────────────────────────────────────────
 
 function generateFallbackJourney(trainNumber: string): LiveJourney | null {
-  const train = TRAINS_DB.find((t) => t.number === trainNumber) || {
-    number: trainNumber,
-    name: `Express Train #${trainNumber}`,
-    from: 'Mumbai Central',
-    fromCode: 'MMCT',
-    to: 'New Delhi',
-    toCode: 'NDLS',
-  };
+  const cleanNumber = trainNumber.trim();
+  // Reject non-numeric or invalid length IDs
+  if (!/^\d{4,6}$/.test(cleanNumber)) return null;
+
+  // Only provide offline fallback if the train is a known valid train in TRAINS_DB
+  const train = TRAINS_DB.find((t) => t.number === cleanNumber);
+  if (!train) return null;
 
   const stations: Station[] = [
     {
@@ -342,18 +350,20 @@ function generateFallbackJourney(trainNumber: string): LiveJourney | null {
       actualArrival: '03:23',
       actualDeparture: '03:33',
       delayMinutes: 8,
-      distanceKm: 920,
+      distanceKm: 928,
       status: 'current',
       platform: '1',
     },
     {
       code: train.toCode,
       name: train.to,
-      lat: 28.643,
-      lng: 77.2194,
-      scheduledArrival: '08:32',
-      scheduledDeparture: '08:32',
-      delayMinutes: 8,
+      lat: 28.6139,
+      lng: 77.209,
+      scheduledArrival: '08:30',
+      scheduledDeparture: '08:30',
+      actualArrival: '08:30',
+      actualDeparture: '08:30',
+      delayMinutes: 0,
       distanceKm: 1384,
       status: 'upcoming',
       platform: '1',
@@ -369,29 +379,23 @@ function generateFallbackJourney(trainNumber: string): LiveJourney | null {
     currentLocation: {
       lat: 25.2138,
       lng: 75.8648,
-      heading: 45,
+      heading: 25,
       speedKmh: 110,
       isMoving: true,
     },
     status: 'running',
     delayMinutes: 8,
     speedKmh: 110,
-    distanceCoveredKm: 920,
-    remainingDistanceKm: 464,
+    distanceCoveredKm: 928,
+    remainingDistanceKm: 456,
     totalDistanceKm: 1384,
-    completionPercentage: 66.5,
+    completionPercentage: 67,
     lastUpdated: new Date().toISOString(),
-    ETA: 'Kota Junction at 03:15',
-    previousStation: stations[1],
     currentStation: stations[2],
+    previousStation: stations[1],
     nextStation: stations[3],
+    ETA: '08:30',
     stations,
-    routeGeometry: [
-      [72.8193, 18.9696],
-      [72.8406, 21.2049],
-      [75.8648, 25.2138],
-      [77.2194, 28.643],
-    ],
   };
 }
 
@@ -451,7 +455,10 @@ export async function getLiveJourney(trainNumber: string): Promise<LiveJourney |
     const json = await liveRes.json().catch(() => null);
 
     if (!liveRes.ok) {
-      if (liveRes.status === 404) return null;
+      if (liveRes.status === 404 || liveRes.status === 400) {
+        // Invalid train number format or non-existent train number
+        return null;
+      }
       const msg = extractErrorMessage(json);
       if (liveRes.status === 429 || json?.error?.code === 'TOO_MANY_REQUESTS') {
         throw new Error(`QUOTA_EXCEEDED: ${msg}`);
@@ -473,7 +480,7 @@ export async function getLiveJourney(trainNumber: string): Promise<LiveJourney |
       throw err;
     }
     console.warn(`[getLiveJourney] RailRadar API network error for train ${trainNumber}:`, err.message);
-    // Return generated fallback journey if server can't reach RailRadar API
+    // Return generated fallback journey ONLY if train is in static DB and network fails
     return generateFallbackJourney(trainNumber);
   }
 }

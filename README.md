@@ -1,6 +1,6 @@
-# 🚄 Mytrain — Premium Live Indian Train Tracker
+# 🚄 My Train — Premium Live Indian Train Tracker
 
-RailGaadi is a premium, real-time Indian Railways tracking application featuring a dark-mode-first aesthetic. Designed with modern usability in mind, it provides interactive maps, live GPS-style tracking, elevation profiles, weather conditions at station halts, and intelligent fallbacks.
+My Train is a premium, real-time Indian Railways tracking application featuring a dark-mode-first aesthetic. Designed with modern usability in mind, it provides interactive maps, live GPS-style tracking, elevation profiles, weather conditions at station halts, and intelligent fallbacks.
 
 ---
 

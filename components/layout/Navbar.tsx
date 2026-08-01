@@ -49,7 +49,7 @@ export function Navbar() {
           </div>
           <div className="flex flex-col leading-none">
             <span className="font-display text-base font-bold tracking-tight text-slate-900 dark:text-white">
-              Rail<span className="gradient-text">Gaadi</span>
+              My <span className="gradient-text">Train</span>
             </span>
             <span className="text-[10px] font-mono font-semibold text-slate-400 dark:text-slate-500 tracking-widest uppercase">
               Live Tracker

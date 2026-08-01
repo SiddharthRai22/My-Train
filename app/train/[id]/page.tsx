@@ -67,7 +67,7 @@ export default function TrainJourneyPage({ params }: { params: { id: string } })
     const shareUrl = window.location.href;
     if (typeof navigator.share === 'function') {
       navigator
-        .share({ title: `RailGaadi – ${journey?.name || `Train #${trainId}`}`, url: shareUrl })
+        .share({ title: `My Train – ${journey?.name || `Train #${trainId}`}`, url: shareUrl })
         .catch(() => {
           navigator.clipboard.writeText(shareUrl);
           setCopied(true);
@@ -97,13 +97,14 @@ export default function TrainJourneyPage({ params }: { params: { id: string } })
   if (isError || !journey) {
     const errMsg = (error as Error)?.message || '';
     const isQuotaError = errMsg.includes('QUOTA_EXCEEDED') || errMsg.includes('TOO_MANY_REQUESTS') || errMsg.includes('Daily quota');
-    const is404 = errMsg.includes('404') || errMsg.includes('not found');
+    const is404 = !isQuotaError;
+    const decodedId = decodeURIComponent(trainId);
 
     return (
-      <div className="py-12 max-w-xl mx-auto space-y-4">
+      <div className="py-8 max-w-2xl mx-auto space-y-6">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-rail-blue transition-colors"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
         >
           <ArrowLeft className="h-4 w-4" /> Back to Search
         </Link>
@@ -134,15 +135,94 @@ export default function TrainJourneyPage({ params }: { params: { id: string } })
             </div>
           </div>
         ) : (
-          <ErrorCard
-            title={is404 ? 'Train Not Found' : 'Live Data Unavailable'}
-            message={
-              is404
-                ? `Train #${trainId} not found. Please check the train number.`
-                : `Could not load live data for train #${trainId}. The train may not be running today or the service is temporarily unavailable.`
-            }
-            onRetry={() => refetch()}
-          />
+          <div className="glass-panel rounded-3xl p-8 text-center space-y-6 border border-rose-500/20 shadow-2xl">
+            {/* Icon */}
+            <div className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-500/15 border border-rose-500/30">
+              <AlertCircle className="h-8 w-8 text-rose-400" />
+              <div className="absolute inset-0 rounded-2xl bg-rose-500/10 blur-md pointer-events-none" />
+            </div>
+
+            {/* Error Message */}
+            <div className="space-y-2 max-w-md mx-auto">
+              <h2 className="text-xl font-extrabold text-white">Train Not Found</h2>
+              <p className="text-sm text-slate-400 leading-relaxed">
+                We couldn't find any live Indian Railways train matching{' '}
+                <span className="font-mono text-rose-300 font-bold px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/25">
+                  {decodedId}
+                </span>
+                . Please check for typos in the train number or name.
+              </p>
+            </div>
+
+            {/* Inline Quick Search Box */}
+            <div className="max-w-md mx-auto pt-2">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const form = e.currentTarget;
+                  const input = form.elements.namedItem('searchQuery') as HTMLInputElement;
+                  if (input && input.value.trim()) {
+                    window.location.href = `/train/${encodeURIComponent(input.value.trim())}`;
+                  }
+                }}
+                className="flex items-center gap-2 rounded-2xl border border-white/15 bg-slate-900/80 p-1.5 focus-within:border-blue-500/50 transition-all shadow-inner"
+              >
+                <input
+                  name="searchQuery"
+                  type="text"
+                  placeholder="Enter 5-digit number (14674) or name (Shaheed)..."
+                  className="flex-1 bg-transparent px-3 py-2 text-xs font-medium text-white placeholder-slate-500 outline-none"
+                />
+                <button
+                  type="submit"
+                  className="rounded-xl bg-blue-500 px-4 py-2 text-xs font-semibold text-white shadow-glow hover:bg-blue-600 active:scale-95 transition-all"
+                >
+                  Search
+                </button>
+              </form>
+            </div>
+
+            {/* Quick Suggested Popular Trains */}
+            <div className="space-y-2.5 pt-2 border-t border-white/8">
+              <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                Try tracking one of these active trains:
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {[
+                  { num: '14674', name: 'Shaheed Express' },
+                  { num: '12951', name: 'Tejas Rajdhani' },
+                  { num: '22436', name: 'Vande Bharat' },
+                  { num: '12001', name: 'Shatabdi Express' },
+                  { num: '12301', name: 'Howrah Rajdhani' },
+                ].map(({ num, name }) => (
+                  <Link
+                    key={num}
+                    href={`/train/${num}`}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-blue-500/15 hover:border-blue-500/30 hover:text-blue-300 transition-all"
+                  >
+                    <span className="font-mono text-blue-400 font-bold">{num}</span>
+                    <span className="text-slate-400">· {name}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="pt-2 flex items-center justify-center gap-3">
+              <button
+                onClick={() => refetch()}
+                className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-white/10 transition-colors"
+              >
+                Retry Request
+              </button>
+              <Link
+                href="/"
+                className="rounded-xl border border-blue-500/30 bg-blue-500/15 px-4 py-2 text-xs font-semibold text-blue-300 hover:bg-blue-500/25 transition-colors"
+              >
+                Back to Home Page
+              </Link>
+            </div>
+          </div>
         )}
       </div>
     );
