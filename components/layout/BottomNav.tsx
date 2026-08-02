@@ -24,14 +24,34 @@ export function BottomNav() {
         <div className="glass-nav rounded-2xl border border-white/10 dark:border-blue-500/10 shadow-glass overflow-hidden">
           <div className="flex items-center justify-around px-2 py-1.5">
             {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+              const isSearchItem = href.includes('search=1');
               const isActive =
-                href === '/' ? pathname === '/' : pathname.startsWith(href.split('?')[0]);
+                href === '/'
+                  ? pathname === '/' && (typeof window === 'undefined' || !window.location.search.includes('search=1'))
+                  : isSearchItem
+                  ? pathname === '/' && typeof window !== 'undefined' && window.location.search.includes('search=1')
+                  : pathname.startsWith(href);
               const isFavoritesTab = href === '/favorites';
+
+              const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+                if (isSearchItem) {
+                  window.dispatchEvent(new CustomEvent('focus-search'));
+                  if (pathname === '/') {
+                    e.preventDefault();
+                    const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
+                    if (searchInput) {
+                      searchInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      searchInput.focus();
+                    }
+                  }
+                }
+              };
 
               return (
                 <Link
                   key={href}
-                  href={href.split('?')[0]}
+                  href={href}
+                  onClick={handleNavClick}
                   className={cn(
                     'relative flex flex-col items-center gap-0.5 rounded-xl px-5 py-2.5 transition-all duration-200',
                     isActive

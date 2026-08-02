@@ -20,7 +20,7 @@ export function Navbar() {
   }, []);
 
   const links = [
-    { href: '/', label: 'Search', icon: Search, exact: true },
+    { href: '/?search=1', label: 'Search', icon: Search, exact: true },
     { href: '/favorites', label: 'Favorites', icon: Heart, exact: false },
   ];
 
@@ -60,13 +60,33 @@ export function Navbar() {
         {/* Navigation Links */}
         <nav className="flex items-center gap-1">
           {links.map(({ href, label, icon: Icon, exact }) => {
-            const isActive = exact ? pathname === href : pathname.startsWith(href);
+            const isSearchLink = href.includes('search=1');
+            const isActive = isSearchLink
+              ? pathname === '/'
+              : exact
+              ? pathname === href
+              : pathname.startsWith(href);
             const isFav = href === '/favorites';
+
+            const handleSearchClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+              if (isSearchLink) {
+                window.dispatchEvent(new CustomEvent('focus-search'));
+                if (pathname === '/') {
+                  e.preventDefault();
+                  const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
+                  if (searchInput) {
+                    searchInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    searchInput.focus();
+                  }
+                }
+              }
+            };
 
             return (
               <Link
                 key={href}
                 href={href}
+                onClick={handleSearchClick}
                 className={cn(
                   'relative flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all duration-200',
                   isActive

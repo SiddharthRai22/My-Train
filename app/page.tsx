@@ -84,17 +84,40 @@ export default function HomePage() {
     setSelectedIndex(-1);
   }, [inputValue]);
 
-  // ⌘K shortcut
+  // ⌘K shortcut & focus-search event listener
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
+    const handleFocusSearch = () => {
+      inputRef.current?.focus();
+      setIsSearchOpen(true);
+      inputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    const keyHandler = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
-        inputRef.current?.focus();
-        setIsSearchOpen(true);
+        handleFocusSearch();
       }
     };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
+
+    const checkUrlSearch = () => {
+      if (typeof window !== 'undefined') {
+        const searchParams = new URLSearchParams(window.location.search);
+        if (searchParams.get('search') === '1') {
+          handleFocusSearch();
+        }
+      }
+    };
+
+    checkUrlSearch();
+    window.addEventListener('keydown', keyHandler);
+    window.addEventListener('focus-search', handleFocusSearch);
+    window.addEventListener('popstate', checkUrlSearch);
+
+    return () => {
+      window.removeEventListener('keydown', keyHandler);
+      window.removeEventListener('focus-search', handleFocusSearch);
+      window.removeEventListener('popstate', checkUrlSearch);
+    };
   }, []);
 
   // Close on outside click
@@ -248,6 +271,7 @@ export default function HomePage() {
 
                 <input
                   ref={inputRef}
+                  id="search-input"
                   type="text"
                   value={inputValue}
                   onChange={(e) => {
