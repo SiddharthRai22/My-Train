@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Train, ShieldCheck } from 'lucide-react';
+import { ShieldCheck, ArrowRight } from '@phosphor-icons/react';
 import { useLiveJourney } from '@/hooks/useLiveJourney';
 import { JourneyCard } from '@/components/journey/JourneyCard';
 import { Timeline } from '@/components/journey/Timeline';
@@ -11,7 +11,7 @@ import dynamic from 'next/dynamic';
 
 const MapView = dynamic(() => import('@/features/maps/MapView'), {
   ssr: false,
-  loading: () => <Skeleton className="h-[400px] w-full rounded-3xl" />,
+  loading: () => <Skeleton className="h-[420px] w-full rounded-2xl" />,
 });
 
 export default function ShareJourneyPage({ params }: { params: { id: string } }) {
@@ -19,26 +19,28 @@ export default function ShareJourneyPage({ params }: { params: { id: string } })
 
   if (isLoading || !journey) {
     return (
-      <div className="py-8 space-y-6">
-        <Skeleton className="h-64 w-full rounded-3xl" />
-        <Skeleton className="h-[400px] w-full rounded-3xl" />
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8 space-y-6">
+        <Skeleton className="h-56 w-full" />
+        <Skeleton className="h-[420px] w-full" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 py-4">
-      {/* Banner */}
-      <div className="glass-panel flex items-center justify-between rounded-2xl px-6 py-3 border border-rail-blue/30">
-        <div className="flex items-center gap-2 text-xs font-semibold text-rail-blue">
-          <ShieldCheck className="h-4 w-4" />
-          <span>Public Shared Live Journey Stream</span>
+    <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-6 py-8">
+      <div className="surface-axel flex flex-wrap items-center justify-between gap-4 px-6 py-3">
+        <div className="flex items-center gap-2">
+          <span className="badge-success">
+            <ShieldCheck size={14} weight="bold" />
+            SHARED LIVE JOURNEY
+          </span>
         </div>
         <Link
           href="/"
-          className="text-xs font-bold text-slate-800 dark:text-white hover:text-rail-blue transition-colors"
+          className="inline-flex items-center gap-1.5 font-sans text-sm font-semibold text-[#E85A8A] hover:text-[#D64A7A] transition-colors"
         >
-          Track another train →
+          <span>Track another train</span>
+          <ArrowRight size={15} weight="bold" />
         </Link>
       </div>
 

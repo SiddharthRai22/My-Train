@@ -1,5 +1,5 @@
 import React from 'react';
-import { Navigation2 } from 'lucide-react';
+import { NavigationArrow } from '@phosphor-icons/react';
 import { cn } from '@/utils/cn';
 
 interface ETAChipProps {
@@ -11,11 +11,11 @@ export function ETAChip({ eta, className }: ETAChipProps) {
   return (
     <div
       className={cn(
-        'inline-flex items-center gap-2 rounded-xl border border-cyan-500/20 bg-cyan-500/10 px-3 py-1.5 text-[11px] font-semibold text-cyan-300 backdrop-blur-sm',
+        'inline-flex items-center gap-1.5 rounded bg-[#00D09C] px-2.5 py-1 type-label text-[#1A1A1A]',
         className
       )}
     >
-      <Navigation2 className="h-3.5 w-3.5 text-cyan-400 animate-pulse" />
+      <NavigationArrow size={13} weight="bold" />
       <span>ETA: {eta}</span>
     </div>
   );

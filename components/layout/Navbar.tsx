@@ -2,123 +2,164 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Train, Search, Heart, Zap } from 'lucide-react';
 import { usePathname } from 'next/navigation';
+import { Train, Heart, Globe, List, X, ArrowRight } from '@phosphor-icons/react';
 import { cn } from '@/utils/cn';
 import { useFavoritesStore } from '@/store/favorites';
-import { motion } from 'framer-motion';
 
 export function Navbar() {
   const pathname = usePathname();
   const { favorites } = useFavoritesStore();
   const [scrolled, setScrolled] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 10);
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const links = [
-    { href: '/?search=1', label: 'Search', icon: Search, exact: true },
-    { href: '/favorites', label: 'Favorites', icon: Heart, exact: false },
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  const handleTrackClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    setMobileOpen(false);
+    window.dispatchEvent(new CustomEvent('focus-search'));
+    if (pathname === '/') {
+      e.preventDefault();
+      const input = document.getElementById('search-input') as HTMLInputElement | null;
+      if (input) {
+        input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        input.focus();
+      }
+    }
+  };
+
+  const navLinks = [
+    { href: '/', label: 'Home', isActive: pathname === '/' },
+    { href: '/#stories', label: 'Testimonials', isActive: false },
+    { href: '/#how-it-works', label: 'How it works', isActive: false },
+    { href: '/favorites', label: 'Saved trains', isActive: pathname.startsWith('/favorites'), isFav: true },
   ];
 
   return (
     <header
       className={cn(
-        'sticky top-0 z-50 w-full transition-all duration-300',
-        scrolled ? 'py-2' : 'py-3'
+        'sticky top-0 z-50 w-full bg-[#FFFFFF]/95 backdrop-blur-sm transition-colors duration-200',
+        scrolled ? 'border-b border-[#E5E7EB]' : 'border-b border-transparent'
       )}
     >
-      <div
-        className={cn(
-          'glass-nav mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 py-3 transition-all duration-300',
-          scrolled && 'shadow-glass'
-        )}
-      >
-        {/* Brand Logo */}
-        <Link href="/" className="flex items-center gap-3 group">
-          <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500 shadow-glow text-white transition-transform duration-200 group-hover:scale-105">
-            <Train className="h-4.5 w-4.5" />
-            {/* Live indicator */}
-            <span className="absolute -top-1 -right-1 flex h-3 w-3 items-center justify-center">
-              <span className="absolute h-full w-full rounded-full bg-emerald-400 opacity-75 animate-ping" />
-              <span className="relative h-2 w-2 rounded-full bg-emerald-400" />
-            </span>
-          </div>
-          <div className="flex flex-col leading-none">
-            <span className="font-display text-base font-bold tracking-tight text-slate-900 dark:text-white">
-              My <span className="gradient-text">Train</span>
-            </span>
-            <span className="text-[10px] font-mono font-semibold text-slate-400 dark:text-slate-500 tracking-widest uppercase">
-              Live Tracker
-            </span>
-          </div>
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 sm:px-6 py-4">
+        {/* Left: Brand Logo */}
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85A8A]"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E85A8A] text-white">
+            <Train size={20} weight="bold" />
+          </span>
+          <span className="font-sans text-lg font-bold tracking-tight text-[#1A1A1A]">
+            My Train
+          </span>
+          <span className="hidden sm:inline-flex items-center gap-1.5 rounded bg-[#00D09C] px-2 py-0.5 type-label text-[#1A1A1A]">
+            LIVE
+          </span>
         </Link>
 
-        {/* Navigation Links */}
-        <nav className="flex items-center gap-1">
-          {links.map(({ href, label, icon: Icon, exact }) => {
-            const isSearchLink = href.includes('search=1');
-            const isActive = isSearchLink
-              ? pathname === '/'
-              : exact
-              ? pathname === href
-              : pathname.startsWith(href);
-            const isFav = href === '/favorites';
-
-            const handleSearchClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-              if (isSearchLink) {
-                window.dispatchEvent(new CustomEvent('focus-search'));
-                if (pathname === '/') {
-                  e.preventDefault();
-                  const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
-                  if (searchInput) {
-                    searchInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    searchInput.focus();
-                  }
-                }
-              }
-            };
-
-            return (
+        {/* Center-Right Links + Far-Right CTA */}
+        <div className="hidden md:flex items-center gap-7">
+          <nav aria-label="Primary navigation" className="flex items-center gap-6">
+            {navLinks.map((item) => (
               <Link
-                key={href}
-                href={href}
-                onClick={handleSearchClick}
+                key={item.href}
+                href={item.href}
+                aria-current={item.isActive ? 'page' : undefined}
                 className={cn(
-                  'relative flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all duration-200',
-                  isActive
-                    ? 'bg-blue-500/10 text-blue-400 dark:bg-blue-500/15'
-                    : 'text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/5'
+                  'inline-flex items-center gap-1.5 type-navigation transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85A8A] rounded-md px-1 py-0.5',
+                  item.isActive
+                    ? 'text-[#E85A8A] font-semibold'
+                    : 'text-[#1A1A1A] hover:text-[#E85A8A]'
                 )}
               >
-                <Icon className={cn('h-3.5 w-3.5', isActive && 'text-blue-400')} />
-                <span className="hidden sm:inline">{label}</span>
-                {isActive && (
-                  <motion.span
-                    layoutId="nav-pill"
-                    className="absolute inset-0 rounded-xl border border-blue-500/30 bg-blue-500/10"
-                    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                  />
-                )}
-                {isFav && favorites.length > 0 && (
-                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white z-10">
+                {item.isFav && <Heart size={15} weight={item.isActive ? 'fill' : 'regular'} className="text-[#E85A8A]" />}
+                <span>{item.label}</span>
+                {item.isFav && favorites.length > 0 && (
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded bg-[#00D09C] px-1.5 type-label text-[#1A1A1A]">
                     {favorites.length > 9 ? '9+' : favorites.length}
                   </span>
                 )}
               </Link>
-            );
-          })}
+            ))}
+          </nav>
 
-          {/* Live status chip */}
-          <div className="hidden sm:flex items-center gap-1.5 ml-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-400">
-            <Zap className="h-3 w-3" />
-            LIVE
+          <div className="flex items-center gap-3">
+            <Link
+              href="/?search=1"
+              onClick={handleTrackClick}
+              className="btn-action-sm"
+            >
+              <span>Track Train</span>
+              <ArrowRight size={14} weight="bold" />
+            </Link>
+
+            <span
+              aria-label="Region India, English"
+              title="Indian Railways (English)"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F8F9FA] px-3 py-2 type-label text-[#1A1A1A]"
+            >
+              <Globe size={15} weight="bold" className="text-[#6B7280]" />
+              <span>IN</span>
+            </span>
           </div>
-        </nav>
+        </div>
+
+        {/* Mobile Actions */}
+        <div className="flex md:hidden items-center gap-2">
+          <Link
+            href="/?search=1"
+            onClick={handleTrackClick}
+            className="btn-action-sm px-4 py-2 text-xs"
+          >
+            Track
+          </Link>
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-expanded={mobileOpen}
+            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E5E7EB] bg-[#FFFFFF] text-[#1A1A1A] hover:bg-[#F8F9FA] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85A8A]"
+          >
+            {mobileOpen ? <X size={18} weight="bold" /> : <List size={18} weight="bold" />}
+          </button>
+        </div>
       </div>
+
+      {/* Mobile Menu Drawer */}
+      {mobileOpen && (
+        <div className="md:hidden border-t border-[#E5E7EB] bg-[#FFFFFF] px-4 py-4">
+          <nav aria-label="Mobile navigation" className="flex flex-col gap-2">
+            {navLinks.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileOpen(false)}
+                className={cn(
+                  'flex items-center justify-between rounded-xl px-4 py-3 type-navigation',
+                  item.isActive
+                    ? 'bg-[#F8F9FA] text-[#E85A8A] font-semibold'
+                    : 'text-[#1A1A1A] hover:bg-[#F8F9FA]'
+                )}
+              >
+                <span>{item.label}</span>
+                {item.isFav && favorites.length > 0 && (
+                  <span className="badge-success">{favorites.length}</span>
+                )}
+              </Link>
+            ))}
+          </nav>
+        </div>
+      )}
     </header>
   );
 }

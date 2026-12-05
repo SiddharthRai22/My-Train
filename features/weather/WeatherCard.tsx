@@ -1,10 +1,10 @@
 import React from 'react';
-import { Cloud, Sun, CloudRain, Wind, Droplets, Thermometer } from 'lucide-react';
+import { Cloud, Sun, CloudRain, Wind, Drop } from '@phosphor-icons/react/dist/ssr';
 import { WeatherData } from '@/lib/openweather';
 import { cn } from '@/utils/cn';
 
 interface WeatherCardProps {
-  label: string; // e.g. "Current Station", "Next Station", "Destination"
+  label: string;
   weather: WeatherData;
   className?: string;
 }
@@ -14,44 +14,37 @@ export function WeatherCard({ label, weather, className }: WeatherCardProps) {
   const isSun = weather.condition.toLowerCase().includes('clear');
 
   return (
-    <div
-      className={cn(
-        'glass-card relative overflow-hidden rounded-2xl border border-white/8 p-5 shadow-glass space-y-3',
-        className
-      )}
-    >
+    <div className={cn('card-axel p-6 space-y-4', className)}>
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-blue-400">
-          {label}
-        </span>
+        <span className="badge-success">{label}</span>
         {isSun ? (
-          <Sun className="h-6 w-6 text-amber-500 animate-spin-slow" />
+          <Sun size={22} weight="bold" className="text-[#E85A8A]" />
         ) : isRain ? (
-          <CloudRain className="h-6 w-6 text-sky-500 animate-bounce" />
+          <CloudRain size={22} weight="bold" className="text-[#1A1A1A]" />
         ) : (
-          <Cloud className="h-6 w-6 text-slate-400" />
+          <Cloud size={22} weight="bold" className="text-[#6B7280]" />
         )}
       </div>
 
       <div>
-        <h4 className="font-display font-bold text-white text-base">
+        <h4 className="font-sans text-base font-semibold text-[#1A1A1A]">
           {weather.stationName || 'Station'} ({weather.stationCode || '---'})
         </h4>
         <div className="mt-1 flex items-baseline gap-2">
-          <span className="font-mono text-3xl font-extrabold text-white">
+          <span className="font-sans text-3xl font-bold text-[#1A1A1A]">
             {weather.tempC}°C
           </span>
-          <span className="text-xs text-slate-500">Feels like {weather.feelsLikeC}°C</span>
+          <span className="text-xs text-[#6B7280]">Feels like {weather.feelsLikeC}°C</span>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/6 text-xs font-semibold text-slate-500">
+      <div className="grid grid-cols-2 gap-2 pt-3 border-t border-[#E5E7EB] text-xs font-medium text-[#6B7280]">
         <div className="flex items-center gap-1.5">
-          <Wind className="h-3.5 w-3.5 text-slate-400" />
+          <Wind size={15} weight="bold" className="text-[#1A1A1A]" />
           <span>{weather.windSpeedKmh} km/h wind</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <Droplets className="h-3.5 w-3.5 text-sky-500" />
+          <Drop size={15} weight="bold" className="text-[#E85A8A]" />
           <span>{weather.humidity}% humidity</span>
         </div>
       </div>

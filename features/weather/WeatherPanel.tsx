@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { CloudSun } from 'lucide-react';
+import { CloudSun } from '@phosphor-icons/react';
 import { LiveJourney } from '@/types/train';
 import { WeatherCard } from './WeatherCard';
 import { WeatherData } from '@/lib/openweather';
@@ -54,28 +54,28 @@ export function WeatherPanel({ journey }: WeatherPanelProps) {
 
   if (loading || !weatherData.current) {
     return (
-      <div className="glass-panel rounded-3xl p-6 text-center text-xs text-slate-400">
-        Loading live OpenWeather intelligence...
+      <div className="card-axel p-6 text-center text-sm text-[#6B7280]">
+        Loading live station weather updates...
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2 font-bold text-lg text-slate-900 dark:text-white">
-        <CloudSun className="h-5 w-5 text-amber-500" />
-        <span>Smart Travel Companion Weather</span>
+      <div className="flex items-center gap-2 font-sans text-lg font-semibold text-[#1A1A1A]">
+        <CloudSun size={20} weight="bold" className="text-[#E85A8A]" />
+        <span>Station Weather Conditions</span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {weatherData.current && (
-          <WeatherCard label="Current Station Weather" weather={weatherData.current} />
+          <WeatherCard label="Current Station" weather={weatherData.current} />
         )}
         {weatherData.next && (
-          <WeatherCard label="Next Station Weather" weather={weatherData.next} />
+          <WeatherCard label="Next Station" weather={weatherData.next} />
         )}
         {weatherData.dest && (
-          <WeatherCard label="Destination Weather" weather={weatherData.dest} />
+          <WeatherCard label="Destination" weather={weatherData.dest} />
         )}
       </div>
     </div>

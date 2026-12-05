@@ -2,30 +2,30 @@ export function formatDelay(minutes: number): { text: string; color: string; bad
   if (minutes <= 0) {
     return {
       text: 'On Time',
-      color: 'text-emerald-600 dark:text-emerald-400',
-      badgeBg: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+      color: 'text-[#059669]',
+      badgeBg: 'bg-[#00D09C] text-[#1A1A1A] border-[#00D09C]',
     };
   }
   if (minutes < 15) {
     return {
       text: `${minutes}m Late`,
-      color: 'text-amber-600 dark:text-amber-400',
-      badgeBg: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
+      color: 'text-amber-700',
+      badgeBg: 'bg-amber-100 text-amber-900 border-amber-200',
     };
   }
   if (minutes < 60) {
     return {
       text: `${minutes}m Late`,
-      color: 'text-rose-600 dark:text-rose-400',
-      badgeBg: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',
+      color: 'text-rose-700',
+      badgeBg: 'bg-rose-100 text-rose-900 border-rose-200',
     };
   }
   const hours = Math.floor(minutes / 60);
   const mins = minutes % 60;
   return {
     text: mins > 0 ? `${hours}h ${mins}m Late` : `${hours}h Late`,
-    color: 'text-rose-700 dark:text-rose-400',
-    badgeBg: 'bg-rose-500/20 text-rose-800 dark:text-rose-200 border-rose-600/40',
+    color: 'text-rose-700',
+    badgeBg: 'bg-rose-100 text-rose-900 border-rose-200',
   };
 }
 

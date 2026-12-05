@@ -2,12 +2,11 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Share2, Check, MapPin, CloudSun, Mountain, AlertCircle } from 'lucide-react';
+import { ArrowLeft, ShareNetwork, Check, MapPin, CloudSun, Mountains, WarningCircle } from '@phosphor-icons/react';
 import { useLiveJourney } from '@/hooks/useLiveJourney';
 import { JourneyCard } from '@/components/journey/JourneyCard';
 import { Timeline } from '@/components/journey/Timeline';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { ErrorCard } from '@/components/ui/ErrorCard';
 import { WeatherPanel } from '@/features/weather/WeatherPanel';
 import { AnalyticsDashboard } from '@/features/analytics/AnalyticsDashboard';
 import { TerrainPanel } from '@/features/terrain/TerrainPanel';
@@ -19,8 +18,8 @@ import dynamic from 'next/dynamic';
 const MapView = dynamic(() => import('@/features/maps/MapView'), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[480px] w-full items-center justify-center rounded-3xl bg-slate-900/30">
-      <Skeleton className="h-full w-full rounded-3xl" />
+    <div className="flex h-[480px] w-full items-center justify-center rounded-2xl bg-[#F8F9FA]">
+      <Skeleton className="h-full w-full rounded-2xl" />
     </div>
   ),
 });
@@ -28,31 +27,27 @@ const MapView = dynamic(() => import('@/features/maps/MapView'), {
 const TABS = [
   { id: 'map', label: 'Live Map', icon: MapPin },
   { id: 'weather', label: 'Weather', icon: CloudSun },
-  { id: 'analytics', label: 'Terrain & Analytics', icon: Mountain },
+  { id: 'analytics', label: 'Terrain & Analytics', icon: Mountains },
 ] as const;
 
-type TabId = typeof TABS[number]['id'];
+type TabId = (typeof TABS)[number]['id'];
 
-const STATUS_CONFIG: Record<string, { label: string; color: string; dot: string }> = {
+const STATUS_CONFIG: Record<string, { label: string; badgeClass: string }> = {
   running: {
     label: 'Running',
-    color: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/30 dark:text-emerald-400',
-    dot: 'bg-emerald-500 animate-pulse',
+    badgeClass: 'bg-[#00D09C] text-[#1A1A1A] border-[#00D09C]',
   },
   not_started: {
     label: 'Not Started',
-    color: 'bg-slate-500/15 text-slate-600 border-slate-500/30 dark:text-slate-300',
-    dot: 'bg-slate-400',
+    badgeClass: 'bg-[#F8F9FA] text-[#6B7280] border-[#E5E7EB]',
   },
   completed: {
     label: 'Journey Complete',
-    color: 'bg-sky-500/15 text-sky-700 border-sky-500/30 dark:text-sky-400',
-    dot: 'bg-sky-500',
+    badgeClass: 'bg-[#00D09C] text-[#1A1A1A] border-[#00D09C]',
   },
   cancelled: {
     label: 'Cancelled',
-    color: 'bg-rose-500/15 text-rose-700 border-rose-500/30 dark:text-rose-400',
-    dot: 'bg-rose-500',
+    badgeClass: 'bg-rose-100 text-rose-800 border-rose-200',
   },
 };
 
@@ -67,7 +62,7 @@ export default function TrainJourneyPage({ params }: { params: { id: string } })
     const shareUrl = window.location.href;
     if (typeof navigator.share === 'function') {
       navigator
-        .share({ title: `My Train – ${journey?.name || `Train #${trainId}`}`, url: shareUrl })
+        .share({ title: `My Train — ${journey?.name || `Train #${trainId}`}`, url: shareUrl })
         .catch(() => {
           navigator.clipboard.writeText(shareUrl);
           setCopied(true);
@@ -82,13 +77,13 @@ export default function TrainJourneyPage({ params }: { params: { id: string } })
 
   if (isLoading) {
     return (
-      <div className="space-y-6 py-4">
-        <Skeleton className="h-10 w-48 rounded-xl" />
-        <Skeleton className="h-40 w-full rounded-3xl" />
-        <Skeleton className="h-12 w-80 rounded-2xl" />
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-6 py-8">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-44 w-full" />
+        <Skeleton className="h-12 w-80" />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <Skeleton className="lg:col-span-7 h-[480px] rounded-3xl" />
-          <Skeleton className="lg:col-span-5 h-[480px] rounded-3xl" />
+          <Skeleton className="lg:col-span-7 h-[480px]" />
+          <Skeleton className="lg:col-span-5 h-[480px]" />
         </div>
       </div>
     );
@@ -96,66 +91,55 @@ export default function TrainJourneyPage({ params }: { params: { id: string } })
 
   if (isError || !journey) {
     const errMsg = (error as Error)?.message || '';
-    const isQuotaError = errMsg.includes('QUOTA_EXCEEDED') || errMsg.includes('TOO_MANY_REQUESTS') || errMsg.includes('Daily quota');
-    const is404 = !isQuotaError;
+    const isQuotaError =
+      errMsg.includes('QUOTA_EXCEEDED') || errMsg.includes('TOO_MANY_REQUESTS') || errMsg.includes('Daily quota');
     const decodedId = decodeURIComponent(trainId);
 
     return (
-      <div className="py-8 max-w-2xl mx-auto space-y-6">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" /> Back to Search
+      <div className="py-10 px-4 max-w-2xl mx-auto space-y-6">
+        <Link href="/" className="btn-outline inline-flex">
+          <ArrowLeft size={16} weight="bold" />
+          <span>Back to search</span>
         </Link>
 
         {isQuotaError ? (
-          <div className="glass-panel rounded-3xl p-8 text-center space-y-4 border border-amber-500/20">
-            <div className="text-4xl">⏳</div>
-            <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">API Quota Reached</h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-              The RailRadar free tier allows <strong>50 requests/day</strong>. Today's quota has been exhausted.
-              Live tracking will resume tomorrow, or you can upgrade your RailRadar plan.
+          <div className="card-axel p-8 text-center space-y-4">
+            <h1 className="type-section-display text-2xl">API Quota Reached</h1>
+            <p className="type-body text-[#6B7280] max-w-sm mx-auto">
+              The RailRadar free tier allows 50 requests/day. Live tracking resumes tomorrow or after upgrading your plan.
             </p>
-            <div className="flex items-center justify-center gap-3 flex-wrap">
+            <div className="flex items-center justify-center gap-3 flex-wrap pt-2">
               <a
                 href="https://railradar.in/developers"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-rail-blue px-4 py-2 text-xs font-semibold text-white shadow-glow hover:bg-sky-600 transition-colors"
+                className="btn-action-sm"
               >
                 Upgrade API Plan
               </a>
-              <Link
-                href="/"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              >
-                Back to Search
+              <Link href="/" className="btn-outline">
+                Back to search
               </Link>
             </div>
           </div>
         ) : (
-          <div className="glass-panel rounded-3xl p-8 text-center space-y-6 border border-rose-500/20 shadow-2xl">
-            {/* Icon */}
-            <div className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-500/15 border border-rose-500/30">
-              <AlertCircle className="h-8 w-8 text-rose-400" />
-              <div className="absolute inset-0 rounded-2xl bg-rose-500/10 blur-md pointer-events-none" />
+          <div className="card-axel p-8 text-center space-y-6">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-[#E5E7EB] bg-[#F8F9FA] text-[#E85A8A]">
+              <WarningCircle size={28} weight="bold" />
             </div>
 
-            {/* Error Message */}
             <div className="space-y-2 max-w-md mx-auto">
-              <h2 className="text-xl font-extrabold text-white">Train Not Found</h2>
-              <p className="text-sm text-slate-400 leading-relaxed">
-                We couldn't find any live Indian Railways train matching{' '}
-                <span className="font-mono text-rose-300 font-bold px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/25">
+              <h1 className="type-section-display text-2xl">Train not found</h1>
+              <p className="type-body text-[#6B7280]">
+                We could not find a live Indian Railways train matching{' '}
+                <span className="rounded bg-[#F8F9FA] border border-[#E5E7EB] px-2 py-0.5 font-label font-bold text-[#1A1A1A]">
                   {decodedId}
                 </span>
-                . Please check for typos in the train number or name.
+                . Check the 5-digit train number and try again.
               </p>
             </div>
 
-            {/* Inline Quick Search Box */}
-            <div className="max-w-md mx-auto pt-2">
+            <div className="max-w-md mx-auto">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -165,28 +149,22 @@ export default function TrainJourneyPage({ params }: { params: { id: string } })
                     window.location.href = `/train/${encodeURIComponent(input.value.trim())}`;
                   }
                 }}
-                className="flex items-center gap-2 rounded-2xl border border-white/15 bg-slate-900/80 p-1.5 focus-within:border-blue-500/50 transition-all shadow-inner"
+                className="flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-[#FFFFFF] p-1.5"
               >
                 <input
                   name="searchQuery"
                   type="text"
-                  placeholder="Enter 5-digit number (14674) or name (Shaheed)..."
-                  className="flex-1 bg-transparent px-3 py-2 text-xs font-medium text-white placeholder-slate-500 outline-none"
+                  placeholder="Enter 5-digit number (14674) or name..."
+                  className="flex-1 bg-transparent px-4 py-2 text-sm text-[#1A1A1A] placeholder-[#6B7280] outline-none"
                 />
-                <button
-                  type="submit"
-                  className="rounded-xl bg-blue-500 px-4 py-2 text-xs font-semibold text-white shadow-glow hover:bg-blue-600 active:scale-95 transition-all"
-                >
+                <button type="submit" className="btn-action-sm">
                   Search
                 </button>
               </form>
             </div>
 
-            {/* Quick Suggested Popular Trains */}
-            <div className="space-y-2.5 pt-2 border-t border-white/8">
-              <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                Try tracking one of these active trains:
-              </p>
+            <div className="space-y-3 pt-4 border-t border-[#E5E7EB]">
+              <p className="type-label text-[#6B7280] uppercase">Try an active train</p>
               <div className="flex flex-wrap items-center justify-center gap-2">
                 {[
                   { num: '14674', name: 'Shaheed Express' },
@@ -198,28 +176,21 @@ export default function TrainJourneyPage({ params }: { params: { id: string } })
                   <Link
                     key={num}
                     href={`/train/${num}`}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-blue-500/15 hover:border-blue-500/30 hover:text-blue-300 transition-all"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F8F9FA] px-3 py-1.5 text-xs font-medium text-[#1A1A1A] hover:border-[#E85A8A] hover:text-[#E85A8A] transition-colors"
                   >
-                    <span className="font-mono text-blue-400 font-bold">{num}</span>
-                    <span className="text-slate-400">· {name}</span>
+                    <span className="font-label font-bold">{num}</span>
+                    <span className="text-[#6B7280]">· {name}</span>
                   </Link>
                 ))}
               </div>
             </div>
 
-            {/* Actions */}
-            <div className="pt-2 flex items-center justify-center gap-3">
-              <button
-                onClick={() => refetch()}
-                className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-white/10 transition-colors"
-              >
-                Retry Request
+            <div className="flex items-center justify-center gap-3">
+              <button type="button" onClick={() => refetch()} className="btn-outline">
+                Retry request
               </button>
-              <Link
-                href="/"
-                className="rounded-xl border border-blue-500/30 bg-blue-500/15 px-4 py-2 text-xs font-semibold text-blue-300 hover:bg-blue-500/25 transition-colors"
-              >
-                Back to Home Page
+              <Link href="/" className="btn-action-sm">
+                Back to home
               </Link>
             </div>
           </div>
@@ -230,7 +201,6 @@ export default function TrainJourneyPage({ params }: { params: { id: string } })
 
   const statusCfg = STATUS_CONFIG[journey.status] || STATUS_CONFIG.running;
 
-  // Build a lean SearchResult-compatible object for FavoriteButton
   const trainForFavorite = {
     id: journey.trainId,
     number: journey.number,
@@ -240,80 +210,67 @@ export default function TrainJourneyPage({ params }: { params: { id: string } })
   };
 
   return (
-    <div className="space-y-4 py-2">
-      {/* ─── Top Bar ─── */}
+    <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-6 py-6">
+      {/* Top Bar */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 rounded-xl bg-slate-200/60 dark:bg-slate-800/60 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back
+        <Link href="/" className="btn-outline">
+          <ArrowLeft size={16} weight="bold" />
+          <span>Back</span>
         </Link>
 
-        <div className="flex items-center gap-2">
-          {/* Status badge */}
-          <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold', statusCfg.color)}>
-            <span className={cn('h-1.5 w-1.5 rounded-full', statusCfg.dot)} />
+        <div className="flex items-center gap-2.5">
+          <span className={cn('inline-flex items-center gap-1.5 rounded border px-2.5 py-1 type-label', statusCfg.badgeClass)}>
             {statusCfg.label}
           </span>
 
-          {/* Favorite */}
           <FavoriteButton train={trainForFavorite} />
 
-          {/* Share */}
-          <button
-            onClick={handleShare}
-            className="inline-flex items-center gap-2 rounded-xl bg-rail-blue px-3.5 py-2 text-xs font-semibold text-white shadow-glow transition-all hover:bg-sky-600 active:scale-95"
-          >
-            {copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
+          <button type="button" onClick={handleShare} className="btn-action-sm">
+            {copied ? <Check size={16} weight="bold" /> : <ShareNetwork size={16} weight="bold" />}
             <span className="hidden sm:inline">{copied ? 'Copied!' : 'Share'}</span>
           </button>
         </div>
       </div>
 
-      {/* ─── Mobile Journey Summary ─── */}
       <MobileJourneySummary journey={journey} />
 
-      {/* ─── Hero Journey Card (desktop) ─── */}
       <div className="hidden md:block">
         <JourneyCard journey={journey} onRefresh={() => refetch()} isRefreshing={isRefetching} />
       </div>
 
-      {/* ─── Not-Started / Cancelled Banner ─── */}
       {(journey.status === 'not_started' || journey.status === 'cancelled') && (
-        <div className="glass-panel flex items-center gap-3 rounded-2xl p-4 border border-amber-500/20">
-          <AlertCircle className="h-5 w-5 text-amber-500 flex-shrink-0" />
-          <p className="text-sm text-slate-700 dark:text-slate-200">
+        <div className="surface-axel flex items-center gap-3 p-4">
+          <WarningCircle size={20} weight="bold" className="text-[#E85A8A] flex-shrink-0" />
+          <p className="type-body text-[#1A1A1A] text-sm">
             {journey.status === 'not_started'
-              ? `Train #${journey.number} hasn't departed yet. Live tracking activates once the journey begins (scheduled departure: ${journey.stations[0]?.scheduledDeparture || 'check timetable'}).`
+              ? `Train #${journey.number} hasn't departed yet. Live tracking activates once the journey begins.`
               : `Train #${journey.number} has been cancelled. Please check NTES for alternate arrangements.`}
           </p>
         </div>
       )}
 
-      {/* ─── Tab Selector ─── */}
-      <div className="flex items-center gap-1.5 rounded-2xl glass-panel p-1.5 shadow-glass w-fit flex-wrap">
+      {/* Tab Selector */}
+      <div className="inline-flex items-center gap-1 rounded-full border border-[#E5E7EB] bg-[#F8F9FA] p-1 flex-wrap">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
+            type="button"
             onClick={() => setActiveTab(id)}
             className={cn(
-              'flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all duration-200 whitespace-nowrap',
+              'flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors whitespace-nowrap',
               activeTab === id
-                ? 'bg-rail-blue text-white shadow-glow'
-                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+                ? 'bg-[#E85A8A] text-white'
+                : 'text-[#6B7280] hover:text-[#1A1A1A]'
             )}
           >
-            <Icon className="h-3.5 w-3.5" />
+            <Icon size={16} weight="bold" />
             <span>{label}</span>
           </button>
         ))}
       </div>
 
-      {/* ─── Main Content ─── */}
+      {/* Main Content */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Active feature panel */}
         <div className="lg:col-span-7 xl:col-span-8 space-y-6">
           {activeTab === 'map' && <MapView journey={journey} className="h-[480px] w-full" />}
           {activeTab === 'weather' && <WeatherPanel journey={journey} />}
@@ -325,7 +282,6 @@ export default function TrainJourneyPage({ params }: { params: { id: string } })
           )}
         </div>
 
-        {/* Route Timeline */}
         <div className="lg:col-span-5 xl:col-span-4">
           <Timeline
             stations={journey.stations}

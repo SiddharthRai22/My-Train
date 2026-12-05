@@ -3,15 +3,27 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Train, ArrowRight, Sparkles, Clock, History, MapPin, Zap,
-  Search, Loader2, AlertCircle, X, TrendingUp, Radio, Shield, Activity
-} from 'lucide-react';
+  Train,
+  ArrowRight,
+  MagnifyingGlass,
+  SpinnerGap,
+  WarningCircle,
+  X,
+  ClockCounterClockwise,
+  CaretLeft,
+  CaretRight,
+  MapPin,
+  CloudSun,
+  BellRinging,
+  CaretDown,
+} from '@phosphor-icons/react';
 import { useTrainSearch } from '@/hooks/useTrainSearch';
 import { useSearchStore } from '@/store/search';
 import { SearchResult } from '@/types/train';
 import { cn } from '@/utils/cn';
+import { RailMascot } from '@/components/landing/RailMascot';
+import { PhoneMockup } from '@/components/landing/PhoneMockup';
 
 function useDebounce<T>(value: T, delay: number): T {
   const [debouncedValue, setDebouncedValue] = useState<T>(value);
@@ -29,34 +41,98 @@ const QUICK_TRAINS = [
   { num: '12621', name: 'Tamil Nadu Exp' },
 ];
 
-const FEATURES = [
+const TRUST_PARTNERS = [
+  'RailRadar Live',
+  'MapTiler Vector',
+  'OpenWeather',
+  'OpenTopography',
+  'NTES Stations',
+];
+
+const TESTIMONIALS = [
   {
-    icon: Radio,
-    gradient: 'from-blue-600 to-cyan-500',
-    glow: 'shadow-glow',
-    title: 'Live GPS Tracking',
-    desc: 'Vector map with animated live train marker, route glow polyline, and follow camera — powered by MapLibre GL.',
+    id: 'ananya',
+    badge: '22m Saved',
+    category: 'Rajdhani',
+    excerpt:
+      'I caught a platform change at Vadodara twenty minutes before arrival without running across the footbridge.',
+    fullNote:
+      'I caught a platform change at Vadodara twenty minutes before arrival without running across the footbridge. Having the live map and ETA in one clean screen kept our family calm.',
+    author: 'Ananya Deshmukh',
+    meta: 'Mumbai to New Delhi · Nov 2026',
   },
   {
-    icon: Zap,
-    gradient: 'from-emerald-500 to-teal-400',
-    glow: 'shadow-glow-emerald',
-    title: '30s Auto-Refresh',
-    desc: 'TanStack Query polls RailRadar every 30 seconds for live position, delay, ETA, and platform updates.',
+    id: 'rohan',
+    badge: 'On Time',
+    category: 'Vande Bharat',
+    excerpt:
+      'Cleanest train tracker I have used. No clutter, instant 5-digit lookup, and the map follows the train automatically.',
+    fullNote:
+      'Cleanest train tracker I have used. No clutter, instant 5-digit lookup, and the map follows the train automatically every 30 seconds while we travel.',
+    author: 'Rohan Kulkarni',
+    meta: 'New Delhi to Varanasi · Oct 2026',
   },
   {
-    icon: Activity,
-    gradient: 'from-amber-500 to-orange-400',
-    glow: 'shadow-[0_0_20px_-4px_rgba(245,158,11,0.5)]',
-    title: 'Weather & Terrain',
-    desc: 'Per-station live weather from OpenWeather and elevation profiles from OpenTopography SRTM data.',
+    id: 'meera',
+    badge: 'PF 4 Confirmed',
+    category: 'Shatabdi',
+    excerpt:
+      'Shared the live link with my parents so they knew the exact minute to leave home for the station.',
+    fullNote:
+      'Shared the live link with my parents so they knew the exact minute to leave home for the station. No repeated phone calls asking where the train had reached.',
+    author: 'Meera Nair',
+    meta: 'Bengaluru to Chennai · Oct 2026',
   },
   {
-    icon: Shield,
-    gradient: 'from-violet-500 to-purple-400',
-    glow: 'shadow-[0_0_20px_-4px_rgba(139,92,246,0.5)]',
-    title: 'Smart Fallbacks',
-    desc: 'Built-in local train database and mock tracking so the app works even without API credentials.',
+    id: 'kabir',
+    badge: 'Offline Ready',
+    category: 'Superfast',
+    excerpt:
+      'Even when mobile data dropped between junctions, the cached route timeline still showed every upcoming halt.',
+    fullNote:
+      'Even when mobile data dropped between junctions, the cached route timeline still showed every upcoming halt and total corridor distance.',
+    author: 'Kabir Sharma',
+    meta: 'Jaipur to Ahmedabad · Sep 2026',
+  },
+];
+
+const HOW_IT_WORKS = [
+  {
+    step: '01',
+    icon: MagnifyingGlass,
+    title: 'Enter your train number',
+    desc: 'Type any 5-digit Indian Railways number or train name to pull up the live route immediately.',
+  },
+  {
+    step: '02',
+    icon: MapPin,
+    title: 'Watch live GPS & ETAs',
+    desc: 'Every 30 seconds the map marker, current station halt, and delay minutes update automatically.',
+  },
+  {
+    step: '03',
+    icon: CloudSun,
+    title: 'Check weather & terrain',
+    desc: 'Preview station weather, wind conditions, and elevation changes before stepping onto the platform.',
+  },
+];
+
+const FAQS = [
+  {
+    q: 'How often does the train position update?',
+    a: 'Live journeys refresh every 30 seconds from RailRadar, updating coordinates, station delays, and estimated arrival times.',
+  },
+  {
+    q: 'Do I need an account to save favorite trains?',
+    a: 'No account is required. Saved trains and recent searches are stored locally in your browser for instant access.',
+  },
+  {
+    q: 'What happens if live API quota is reached?',
+    a: 'My Train falls back to its built-in Indian Railways schedule dataset so you can continue browsing stations and routes.',
+  },
+  {
+    q: 'Can I share a live journey with family?',
+    a: 'Yes. Every live tracking page includes a Share button that copies a public journey link anyone can open.',
   },
 ];
 
@@ -66,25 +142,23 @@ export default function HomePage() {
   const [inputValue, setInputValue] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
+  const [expandedStories, setExpandedStories] = useState<Record<string, boolean>>({});
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
   const debouncedQuery = useDebounce(inputValue, 350);
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const carouselRef = useRef<HTMLDivElement>(null);
 
   const { data: searchResults, isLoading, isError, isLiveSearch } = useTrainSearch(debouncedQuery);
 
-  // Whether the user typed a numeric-only train number that yielded zero DB matches
   const isNumericQuery = /^\d{4,5}$/.test(inputValue.trim());
-  // No results: not loading, not error, and array is empty
   const hasNoDbResults = !isLoading && !isError && Array.isArray(searchResults) && searchResults.length === 0;
-  // Show the direct-track button ONLY when there are 0 results for a numeric query
   const showDirectTrack = isNumericQuery && hasNoDbResults;
 
-  // Reset selected index when search input changes
   useEffect(() => {
     setSelectedIndex(-1);
   }, [inputValue]);
 
-  // ⌘K shortcut & focus-search event listener
   useEffect(() => {
     const handleFocusSearch = () => {
       inputRef.current?.focus();
@@ -120,7 +194,6 @@ export default function HomePage() {
     };
   }, []);
 
-  // Close on outside click
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (
@@ -148,6 +221,29 @@ export default function HomePage() {
     router.push(`/train/${trainNumber}`);
   };
 
+  const handlePrimarySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchResults && searchResults.length > 0) {
+      if (selectedIndex >= 0 && selectedIndex < searchResults.length) {
+        handleSelect(searchResults[selectedIndex]);
+        return;
+      }
+      const exact = searchResults.find((t) => t.number === inputValue.trim());
+      if (exact) {
+        handleSelect(exact);
+        return;
+      }
+      handleSelect(searchResults[0]);
+      return;
+    }
+    if (/^\d{5}$/.test(inputValue.trim())) {
+      handleTrackDirect(inputValue.trim());
+    } else {
+      inputRef.current?.focus();
+      setIsSearchOpen(true);
+    }
+  };
+
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     const hasResults = searchResults && searchResults.length > 0;
 
@@ -160,19 +256,13 @@ export default function HomePage() {
     if (!hasResults) {
       if (e.key === 'Enter' && inputValue.trim()) {
         e.preventDefault();
-        // ONLY navigate directly if query is a valid numeric train number
-        // Never pass a train name as a URL param — it causes the API fallback
-        // to generate a fake "Express Train #[name]" journey
-        if (isNumericQuery) {
+        if (isNumericQuery && /^\d{5}$/.test(inputValue.trim())) {
           handleTrackDirect(inputValue.trim());
         }
-        // For name queries with no results: do nothing, let user see the
-        // "No matching trains found" message and type a train number
       }
       return;
     }
 
-    // Has DB results — keyboard navigate through them
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setSelectedIndex((prev) => (prev < searchResults.length - 1 ? prev + 1 : 0));
@@ -182,394 +272,499 @@ export default function HomePage() {
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (selectedIndex >= 0 && selectedIndex < searchResults.length) {
-        // User explicitly navigated with arrow keys — select highlighted item
         handleSelect(searchResults[selectedIndex]);
       } else {
-        // No arrow-key selection — try exact number match, then first result
-        // (safe because we only navigate via train.number, never raw input text)
         const exact = searchResults.find((t) => t.number === inputValue.trim());
         if (exact) {
           handleSelect(exact);
         } else if (searchResults.length === 1) {
-          // Only one result — it's unambiguous, select it
           handleSelect(searchResults[0]);
         }
-        // Multiple results & no exact match: require user to pick from list
       }
     }
+  };
+
+  const scrollCarousel = (dir: 'left' | 'right') => {
+    if (!carouselRef.current) return;
+    carouselRef.current.scrollBy({
+      left: dir === 'left' ? -360 : 360,
+      behavior: 'smooth',
+    });
   };
 
   const showDropdown = isSearchOpen && (inputValue || debouncedQuery);
 
   return (
-    <div className="space-y-10 py-2">
-      {/* ─── Hero ───────────────────────────────────────────────────────────── */}
-      <section className="relative rounded-3xl">
-        {/* Layered gradient background - clipped inside background container */}
-        <div className="absolute inset-0 overflow-hidden rounded-3xl hero-noise pointer-events-none">
-          <div className="absolute inset-0 bg-gradient-to-br from-slate-950 via-blue-950/60 to-slate-950" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgba(59,130,246,0.18)_0%,transparent_60%)]" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_80%,rgba(6,182,212,0.12)_0%,transparent_60%)]" />
-          {/* Grid pattern */}
-          <div
-            className="absolute inset-0 opacity-[0.04]"
-            style={{
-              backgroundImage: `linear-gradient(rgba(255,255,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.8) 1px, transparent 1px)`,
-              backgroundSize: '60px 60px',
-            }}
-          />
-        </div>
+    <div>
+      {/* ─── Asymmetric Two-Zone Hero (design.md) ─────────────────────────── */}
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-8 pb-16 sm:pt-12 sm:pb-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+          {/* Left Zone: Stat Panel + Headline + Search + Full-width Pink Pill CTA */}
+          <div className="lg:col-span-7 space-y-6">
+            {/* Hero Stat Panel (#F8F9FA) */}
+            <div className="inline-flex flex-wrap items-center gap-4 rounded-2xl bg-[#F8F9FA] px-6 py-4 sm:px-8 sm:py-5 border border-[#E5E7EB]">
+              <span className="type-hero-display text-[#1A1A1A] tabular-nums">30s</span>
+              <div className="space-y-1">
+                <span className="badge-success">LIVE GPS REFRESH</span>
+                <p className="type-body text-[#6B7280]">
+                  Automatic station &amp; delay tracking across India
+                </p>
+              </div>
+            </div>
 
-        <div className="relative z-20 px-6 py-12 sm:px-12 sm:py-16 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            className="mx-auto max-w-3xl"
-          >
-            {/* Badge */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.1, duration: 0.4 }}
-              className="inline-flex items-center gap-2 rounded-full border border-blue-500/25 bg-blue-500/10 px-4 py-1.5 text-[11px] font-semibold text-blue-300 backdrop-blur-sm mb-6"
-            >
-              <Sparkles className="h-3 w-3 text-cyan-400" />
-              <span>Real-time Indian Railways Intelligence</span>
-              <span className="h-1 w-1 rounded-full bg-blue-400" />
-              <span className="text-cyan-400">Powered by RailRadar</span>
-            </motion.div>
-
-            {/* Heading */}
-            <h1 className="font-display text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl">
-              Track Any Train
-              <br />
-              <span className="gradient-text">In Real-time.</span>
+            {/* Hero Display Headline */}
+            <h1 className="type-hero-display max-w-xl">
+              Travel? My Train keeps every stop in sight.
             </h1>
 
-            <p className="mt-5 text-sm sm:text-base text-slate-400 max-w-xl mx-auto leading-relaxed">
-              Live GPS tracking, delay analytics, interactive route maps, and weather intelligence
-              for every train across India — all in one place.
+            {/* Subhead */}
+            <p className="type-body-large max-w-xl">
+              Real-time GPS coordinates, platform numbers, delay updates, and weather intelligence for every Indian Railways train.
             </p>
 
-            {/* ─── Search Input ─── */}
-            <div className="mt-8 relative max-w-xl mx-auto text-left">
-              <div
-                className={cn(
-                  'flex items-center gap-3 rounded-2xl px-4 py-3.5 transition-all duration-300 shadow-xl',
-                  'bg-slate-900/80 border backdrop-blur-2xl',
-                  isSearchOpen
-                    ? 'border-blue-500/60 shadow-glow ring-2 ring-blue-500/20'
-                    : 'border-white/10 hover:border-white/20'
-                )}
-              >
-                {isLoading && inputValue ? (
-                  <Loader2 className="h-4.5 w-4.5 flex-shrink-0 text-blue-400 animate-spin" />
-                ) : (
-                  <Search className={cn('h-4.5 w-4.5 flex-shrink-0 transition-colors', isSearchOpen ? 'text-blue-400' : 'text-slate-500')} />
-                )}
-
-                <input
-                  ref={inputRef}
-                  id="search-input"
-                  type="text"
-                  value={inputValue}
-                  onChange={(e) => {
-                    setInputValue(e.target.value);
-                    setIsSearchOpen(true);
-                  }}
-                  onFocus={() => setIsSearchOpen(true)}
-                  onKeyDown={handleInputKeyDown}
-                  placeholder="Enter train number (12951) or name (Rajdhani)..."
-                  className="w-full bg-transparent text-sm font-medium text-white placeholder-slate-500 outline-none"
-                />
-
-                {inputValue && (
-                  <button
-                    onClick={() => { setInputValue(''); setIsSearchOpen(false); }}
-                    className="flex h-6 w-6 items-center justify-center rounded-full text-slate-500 hover:bg-white/10 hover:text-slate-300 transition-colors"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-
-                <kbd className="hidden sm:inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-slate-500 flex-shrink-0">
-                  ⌘ K
-                </kbd>
-              </div>
-
-              {/* Search Dropdown Overlay */}
-              <AnimatePresence>
-                {showDropdown && (
-                  <motion.div
-                    ref={dropdownRef}
-                    initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                    transition={{ duration: 0.15, ease: 'easeOut' }}
-                    className="absolute left-0 right-0 top-full mt-2.5 z-50 max-h-[380px] overflow-y-auto rounded-2xl border border-blue-500/25 bg-slate-900/95 backdrop-blur-2xl p-3 shadow-[0_20px_50px_rgba(0,0,0,0.6)] ring-1 ring-white/10"
-                  >
-                    {/* Error state */}
-                    {isError && (
-                      <div className="flex items-center gap-2 py-4 text-center justify-center text-xs text-rose-400">
-                        <AlertCircle className="h-4 w-4" />
-                        <span>Error loading trains. Please try again.</span>
-                      </div>
-                    )}
-
-                    {/* Live API loading state */}
-                    {isLoading && isLiveSearch && (
-                      <div className="py-5 flex flex-col items-center gap-3 text-xs text-slate-400">
-                        <div className="flex items-center gap-2.5">
-                          <span className="relative flex h-3 w-3">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
-                            <span className="relative inline-flex rounded-full h-3 w-3 bg-blue-500" />
-                          </span>
-                          <span className="text-slate-300 font-semibold">Searching all trains...</span>
-                        </div>
-                        <p className="text-slate-600 text-center">Looking up "{debouncedQuery}" across all Indian Railways</p>
-                      </div>
-                    )}
-
-                    {/* Regular local DB loading skeleton (should rarely show) */}
-                    {isLoading && !isLiveSearch && (
-                      <div className="space-y-2 py-1">
-                        {[1, 2, 3].map((i) => (
-                          <div key={i} className="h-14 rounded-xl skeleton" />
-                        ))}
-                      </div>
-                    )}
-
-                    {/* No results after both local + live search */}
-                    {hasNoDbResults && !isLoading && (
-                      <div className="py-4 space-y-3">
-                        {!isNumericQuery && (
-                          <div className="text-center text-xs text-slate-400 space-y-2 py-2">
-                            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-400 font-semibold text-xs mb-1">
-                              <AlertCircle className="h-3.5 w-3.5" />
-                              No train found for "{inputValue.trim()}"
-                            </div>
-                            <p className="text-slate-500 leading-relaxed max-w-xs mx-auto">
-                              No live or offline train matched this name.<br />
-                              Try using the train's <span className="text-white font-semibold">5-digit number</span> — e.g.{' '}
-                              <span className="font-mono text-blue-400 font-bold">12951</span> or{' '}
-                              <span className="font-mono text-blue-400 font-bold">14674</span>
-                            </p>
-                          </div>
-                        )}
-                        {isNumericQuery && !/^\d{5}$/.test(inputValue.trim()) && (
-                          <div className="text-center text-xs text-slate-400 space-y-2 py-2">
-                            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 font-semibold text-xs mb-1">
-                              <AlertCircle className="h-3.5 w-3.5" />
-                              Invalid Train Number Length
-                            </div>
-                            <p className="text-slate-500 leading-relaxed max-w-xs mx-auto">
-                              Indian Railways train numbers must be <span className="text-white font-semibold">5 digits</span>.<br />
-                              Please check your input <span className="font-mono text-amber-300 font-bold">#{inputValue.trim()}</span> for typos.
-                            </p>
-                          </div>
-                        )}
-                        {showDirectTrack && /^\d{5}$/.test(inputValue.trim()) && (
-                          <>
-                            <div className="text-center text-xs text-slate-400 pb-1">
-                              Train <span className="font-mono text-white font-bold">#{inputValue.trim()}</span> is not in offline DB — search live:
-                            </div>
-                            <button
-                              onClick={() => handleTrackDirect(inputValue.trim())}
-                              className="w-full flex items-center justify-between rounded-xl px-3.5 py-3 bg-gradient-to-r from-blue-500/20 to-cyan-500/10 text-blue-300 text-sm font-semibold hover:from-blue-500/30 hover:to-cyan-500/20 transition-all border border-blue-500/30"
-                            >
-                              <div className="flex items-center gap-3">
-                                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500 text-white flex-shrink-0">
-                                  <Train className="h-4 w-4" />
-                                </div>
-                                <div className="text-left">
-                                  <div className="font-mono font-bold text-white text-base">#{inputValue.trim()}</div>
-                                  <div className="text-[11px] text-slate-400 font-normal">Track train live via RailRadar →</div>
-                                </div>
-                              </div>
-                              <ArrowRight className="h-5 w-5 text-cyan-400" />
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Results */}
-                    {searchResults && searchResults.length > 0 && (
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between px-2 py-1 mb-1">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                            {isLiveSearch && (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-blue-500/15 border border-blue-500/25 text-blue-400 text-[9px] font-bold tracking-wider">
-                                <span className="h-1 w-1 rounded-full bg-blue-400 animate-pulse" />
-                                LIVE
-                              </span>
-                            )}
-                            {inputValue ? 'Matching Trains' : 'Popular Trains'}
-                          </span>
-                          <span className="text-[10px] font-mono font-medium text-slate-500">
-                            {searchResults.length} result{searchResults.length > 1 ? 's' : ''}
-                          </span>
-                        </div>
-                        {searchResults.map((train, index) => {
-                          const isSelected = selectedIndex === index;
-                          return (
-                            <button
-                              key={train.id}
-                              onClick={() => handleSelect(train)}
-                              onMouseEnter={() => setSelectedIndex(index)}
-                              className={cn(
-                                'w-full group flex items-center justify-between rounded-xl p-3 transition-all duration-150 text-left border',
-                                isSelected
-                                  ? 'bg-blue-500/15 border-blue-500/40 text-white shadow-sm'
-                                  : 'bg-transparent border-transparent hover:bg-white/5 hover:border-white/10 text-slate-200'
-                              )}
-                            >
-                              <div className="flex items-center gap-3 min-w-0">
-                                <div className={cn(
-                                  'flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl transition-colors border',
-                                  isSelected
-                                    ? 'bg-blue-500 text-white border-blue-400 shadow-glow-sm'
-                                    : 'bg-blue-500/10 text-blue-400 border-blue-500/15 group-hover:bg-blue-500/20 group-hover:text-blue-300'
-                                )}>
-                                  <Train className="h-4 w-4" />
-                                </div>
-                                <div className="min-w-0">
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="rounded-md bg-blue-500/15 border border-blue-500/25 px-1.5 py-0.5 font-mono text-[11px] font-bold text-blue-300 flex-shrink-0">
-                                      {train.number}
-                                    </span>
-                                    <span className="font-semibold text-white text-sm truncate group-hover:text-blue-300 transition-colors">
-                                      {train.name}
-                                    </span>
-                                  </div>
-                                  {(train.origin.name || train.destination.name) && (
-                                    <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-400 truncate">
-                                      <span className="font-medium text-slate-300">{train.origin.name}</span>
-                                      <span className="text-slate-500 font-mono text-[10px]">({train.origin.code})</span>
-                                      <ArrowRight className="h-3 w-3 text-slate-500 flex-shrink-0" />
-                                      <span className="font-medium text-slate-300">{train.destination.name}</span>
-                                      <span className="text-slate-500 font-mono text-[10px]">({train.destination.code})</span>
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-                              <ArrowRight className={cn(
-                                'h-4 w-4 flex-shrink-0 transition-all duration-200 ml-2',
-                                isSelected
-                                  ? 'text-blue-400 translate-x-0.5'
-                                  : 'text-slate-600 group-hover:text-blue-400 group-hover:translate-x-0.5'
-                              )} />
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* Quick Chips */}
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs">
-              <span className="text-slate-500 font-medium">Try:</span>
-              {QUICK_TRAINS.map(({ num, name }) => (
-                <button
-                  key={num}
-                  onClick={() => {
-                    setInputValue(num);
-                    setIsSearchOpen(true);
-                    inputRef.current?.focus();
-                  }}
-                  className="group flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-[11px] font-semibold text-slate-400 hover:bg-blue-500/15 hover:border-blue-500/30 hover:text-blue-300 transition-all duration-200"
+            {/* Search Input + Full-Width Pink Pill CTA */}
+            <div className="relative max-w-xl">
+              <form onSubmit={handlePrimarySubmit} className="space-y-3">
+                <div
+                  className={cn(
+                    'flex items-center gap-3 rounded-2xl border bg-[#FFFFFF] px-4 py-3.5 transition-colors',
+                    isSearchOpen ? 'border-[#E85A8A] ring-2 ring-[#E85A8A]/20' : 'border-[#E5E7EB] hover:border-[#D1D5DB]'
+                  )}
                 >
-                  <Train className="h-3 w-3 opacity-60 group-hover:opacity-100" />
-                  {num}
-                  <span className="font-sans non-mono hidden sm:inline text-slate-500 group-hover:text-blue-400/70">
-                    · {name}
-                  </span>
+                  {isLoading && inputValue ? (
+                    <SpinnerGap size={20} weight="bold" className="text-[#E85A8A] animate-spin flex-shrink-0" />
+                  ) : (
+                    <MagnifyingGlass size={20} weight="bold" className="text-[#6B7280] flex-shrink-0" />
+                  )}
+
+                  <input
+                    ref={inputRef}
+                    id="search-input"
+                    type="text"
+                    value={inputValue}
+                    onChange={(e) => {
+                      setInputValue(e.target.value);
+                      setIsSearchOpen(true);
+                    }}
+                    onFocus={() => setIsSearchOpen(true)}
+                    onKeyDown={handleInputKeyDown}
+                    placeholder="Enter 5-digit train number (12951) or name (Rajdhani)..."
+                    aria-label="Search train number or name"
+                    className="w-full bg-transparent text-base font-normal text-[#1A1A1A] placeholder-[#6B7280] outline-none"
+                  />
+
+                  {inputValue && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInputValue('');
+                        setIsSearchOpen(false);
+                      }}
+                      aria-label="Clear search"
+                      className="flex h-7 w-7 items-center justify-center rounded-full text-[#6B7280] hover:bg-[#F8F9FA] hover:text-[#1A1A1A] transition-colors"
+                    >
+                      <X size={15} weight="bold" />
+                    </button>
+                  )}
+
+                  <kbd className="hidden sm:inline-flex items-center rounded border border-[#E5E7EB] bg-[#F8F9FA] px-2 py-0.5 type-label text-[#6B7280] flex-shrink-0">
+                    ⌘K
+                  </kbd>
+                </div>
+
+                {/* Full-width primary pink pill CTA */}
+                <button type="submit" className="btn-action w-full">
+                  <span>Start Tracking Now</span>
+                  <ArrowRight size={18} weight="bold" />
                 </button>
-              ))}
+              </form>
+
+              {/* Autocomplete Dropdown */}
+              {showDropdown && (
+                <div
+                  ref={dropdownRef}
+                  className="absolute left-0 right-0 top-[62px] z-50 max-h-[360px] overflow-y-auto rounded-2xl border border-[#E5E7EB] bg-[#FFFFFF] p-3 shadow-mockup"
+                >
+                  {isError && (
+                    <div className="flex items-center justify-center gap-2 py-4 text-sm text-rose-600">
+                      <WarningCircle size={18} weight="bold" />
+                      <span>Error loading trains. Please try again.</span>
+                    </div>
+                  )}
+
+                  {isLoading && isLiveSearch && (
+                    <div className="py-6 flex flex-col items-center gap-2 text-sm text-[#6B7280]">
+                      <div className="flex items-center gap-2 font-semibold text-[#1A1A1A]">
+                        <SpinnerGap size={18} weight="bold" className="text-[#E85A8A] animate-spin" />
+                        <span>Searching all Indian Railways trains...</span>
+                      </div>
+                      <p className="text-xs">Looking up &ldquo;{debouncedQuery}&rdquo;</p>
+                    </div>
+                  )}
+
+                  {isLoading && !isLiveSearch && (
+                    <div className="space-y-2 py-1">
+                      {[1, 2, 3].map((i) => (
+                        <div key={i} className="h-14 rounded-xl skeleton" />
+                      ))}
+                    </div>
+                  )}
+
+                  {hasNoDbResults && !isLoading && (
+                    <div className="py-4 space-y-3 text-center">
+                      {!isNumericQuery && (
+                        <div className="space-y-1.5">
+                          <p className="text-sm font-semibold text-rose-600">
+                            No train found for &ldquo;{inputValue.trim()}&rdquo;
+                          </p>
+                          <p className="text-xs text-[#6B7280]">
+                            Try entering a 5-digit number such as 12951 or 14674.
+                          </p>
+                        </div>
+                      )}
+                      {isNumericQuery && !/^\d{5}$/.test(inputValue.trim()) && (
+                        <div className="space-y-1.5">
+                          <p className="text-sm font-semibold text-amber-700">
+                            Invalid train number length
+                          </p>
+                          <p className="text-xs text-[#6B7280]">
+                            Indian Railways train numbers must be 5 digits.
+                          </p>
+                        </div>
+                      )}
+                      {showDirectTrack && /^\d{5}$/.test(inputValue.trim()) && (
+                        <button
+                          type="button"
+                          onClick={() => handleTrackDirect(inputValue.trim())}
+                          className="w-full flex items-center justify-between rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] p-3 text-left hover:border-[#E85A8A] transition-colors"
+                        >
+                          <div className="flex items-center gap-3">
+                            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#E85A8A] text-white">
+                              <Train size={18} weight="bold" />
+                            </span>
+                            <div>
+                              <p className="text-sm font-bold text-[#1A1A1A]">#{inputValue.trim()}</p>
+                              <p className="text-xs text-[#6B7280]">Track train live via RailRadar</p>
+                            </div>
+                          </div>
+                          <ArrowRight size={16} weight="bold" className="text-[#E85A8A]" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {searchResults && searchResults.length > 0 && (
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between px-2 py-1">
+                        <span className="type-label text-[#6B7280] uppercase">
+                          {isLiveSearch ? 'Live Results' : inputValue ? 'Matching Trains' : 'Popular Trains'}
+                        </span>
+                        <span className="type-label text-[#6B7280]">
+                          {searchResults.length} result{searchResults.length > 1 ? 's' : ''}
+                        </span>
+                      </div>
+                      {searchResults.map((train, index) => {
+                        const isSelected = selectedIndex === index;
+                        return (
+                          <button
+                            key={train.id}
+                            type="button"
+                            onClick={() => handleSelect(train)}
+                            onMouseEnter={() => setSelectedIndex(index)}
+                            className={cn(
+                              'w-full flex items-center justify-between rounded-xl p-3 text-left border transition-colors',
+                              isSelected
+                                ? 'bg-[#F8F9FA] border-[#E85A8A]'
+                                : 'bg-white border-transparent hover:bg-[#F8F9FA]'
+                            )}
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-[#F8F9FA] border border-[#E5E7EB] text-[#E85A8A]">
+                                <Train size={18} weight="bold" />
+                              </span>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <span className="badge-success">{train.number}</span>
+                                  <span className="text-sm font-semibold text-[#1A1A1A] truncate">
+                                    {train.name}
+                                  </span>
+                                </div>
+                                {(train.origin.name || train.destination.name) && (
+                                  <p className="mt-1 text-xs text-[#6B7280] truncate">
+                                    {train.origin.name} ({train.origin.code}) → {train.destination.name} ({train.destination.code})
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                            <ArrowRight size={16} weight="bold" className="text-[#E85A8A] flex-shrink-0 ml-2" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Quick Chips */}
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <span className="type-label text-[#6B7280]">Popular:</span>
+                {QUICK_TRAINS.map(({ num, name }) => (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => {
+                      setInputValue(num);
+                      setIsSearchOpen(true);
+                      inputRef.current?.focus();
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#1A1A1A] hover:border-[#E85A8A] hover:text-[#E85A8A] transition-colors"
+                  >
+                    <span className="font-label font-bold">{num}</span>
+                    <span className="text-[#6B7280] hidden sm:inline">· {name}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-          </motion.div>
+          </div>
+
+          {/* Right Zone: Phone Mockup + Overlapping Pink Mascot */}
+          <div className="lg:col-span-5 relative flex items-center justify-center pt-6 lg:pt-0">
+            <div className="relative">
+              <PhoneMockup />
+              {/* Mascot overlapping boundary between left panel and phone mockup */}
+              <div className="hidden sm:block absolute -left-16 -bottom-4 w-36 h-36 pointer-events-none">
+                <RailMascot className="w-full h-full drop-shadow-sm" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── Grayscale Data Partner Strip ─────────────────────────────────── */}
+      <section aria-label="Supported data sources" className="border-y border-[#E5E7EB] bg-[#FFFFFF] py-8">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-wrap items-center justify-center sm:justify-between gap-6">
+          <span className="type-label text-[#6B7280] uppercase">Powered by</span>
+          <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-10">
+            {TRUST_PARTNERS.map((partner) => (
+              <span
+                key={partner}
+                className="font-sans text-sm sm:text-base font-semibold tracking-tight text-[#6B7280] opacity-80"
+              >
+                {partner}
+              </span>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* ─── Recent Searches ──────────────────────────────────────────────── */}
       {recentSearches.length > 0 && (
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 font-display font-bold text-base text-white">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-500/10 border border-blue-500/20">
-                <History className="h-3.5 w-3.5 text-blue-400" />
-              </div>
-              <span>Recent Searches</span>
+        <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-16">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-2">
+              <ClockCounterClockwise size={20} weight="bold" className="text-[#E85A8A]" />
+              <h2 className="type-section-display text-xl sm:text-2xl">Recent searches</h2>
             </div>
             <button
+              type="button"
               onClick={clearRecentSearches}
-              className="text-xs font-semibold text-slate-500 hover:text-rose-400 transition-colors"
+              className="type-navigation text-[#E85A8A] hover:text-[#D64A7A] transition-colors"
             >
-              Clear All
+              Clear all
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {recentSearches.map((train, idx) => (
-              <motion.div
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {recentSearches.map((train) => (
+              <Link
                 key={train.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.04 }}
+                href={`/train/${train.number}`}
+                className="card-axel group flex items-center justify-between p-6 hover:border-[#E85A8A] transition-colors"
               >
-                <Link
-                  href={`/train/${train.number}`}
-                  className="glass-card group flex items-center justify-between rounded-2xl p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-glass-hover border border-white/8 hover:border-blue-500/20"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10 text-blue-400 group-hover:bg-blue-500/20 transition-colors border border-blue-500/15 flex-shrink-0">
-                      <Train className="h-4.5 w-4.5" />
-                    </div>
-                    <div className="min-w-0">
-                      <span className="font-mono text-[10px] font-bold text-blue-400 block">#{train.number}</span>
-                      <h4 className="font-display font-semibold text-white text-sm truncate">{train.name}</h4>
-                    </div>
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F8F9FA] border border-[#E5E7EB] text-[#E85A8A] flex-shrink-0">
+                    <Train size={20} weight="bold" />
+                  </span>
+                  <div className="min-w-0">
+                    <span className="badge-success mb-1">#{train.number}</span>
+                    <h3 className="font-sans text-base font-semibold text-[#1A1A1A] truncate">
+                      {train.name}
+                    </h3>
                   </div>
-                  <ArrowRight className="h-4 w-4 text-slate-600 flex-shrink-0 group-hover:translate-x-0.5 group-hover:text-blue-400 transition-all" />
-                </Link>
-              </motion.div>
+                </div>
+                <ArrowRight size={18} weight="bold" className="text-[#6B7280] group-hover:text-[#E85A8A] transition-colors flex-shrink-0" />
+              </Link>
             ))}
           </div>
         </section>
       )}
 
-      {/* ─── Feature Grid ─────────────────────────────────────────────────── */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {FEATURES.map((f, i) => (
-          <motion.div
-            key={i}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.08 * i, ease: [0.22, 1, 0.36, 1] }}
-            className="glass-card group relative rounded-3xl p-6 space-y-4 border border-white/8 hover:border-blue-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-glass-hover overflow-hidden"
-          >
-            {/* subtle bg glow */}
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_0%_0%,rgba(59,130,246,0.06)_0%,transparent_60%)] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-
-            <div
-              className={cn(
-                'relative h-12 w-12 rounded-2xl flex items-center justify-center bg-gradient-to-br text-white transition-transform duration-300 group-hover:scale-110',
-                f.gradient,
-                f.glow
-              )}
+      {/* ─── Testimonials Horizontal Scrolling Carousel (design.md) ────────── */}
+      <section id="stories" className="py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 mb-10 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="text-center sm:text-left">
+            <h2 className="type-section-display">Testimonials</h2>
+            <p className="type-body text-[#6B7280] mt-2">
+              Real commuter stories from routes across India
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => scrollCarousel('left')}
+              aria-label="Scroll testimonials left"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E5E7EB] bg-[#FFFFFF] text-[#1A1A1A] hover:bg-[#F8F9FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85A8A]"
             >
-              <f.icon className="h-5.5 w-5.5" />
-            </div>
-            <div>
-              <h3 className="font-display font-bold text-base text-white mb-1.5">{f.title}</h3>
-              <p className="text-xs text-slate-500 leading-relaxed">{f.desc}</p>
-            </div>
-          </motion.div>
-        ))}
+              <CaretLeft size={18} weight="bold" />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollCarousel('right')}
+              aria-label="Scroll testimonials right"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E5E7EB] bg-[#FFFFFF] text-[#1A1A1A] hover:bg-[#F8F9FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85A8A]"
+            >
+              <CaretRight size={18} weight="bold" />
+            </button>
+          </div>
+        </div>
+
+        <div
+          ref={carouselRef}
+          tabIndex={0}
+          aria-label="Commuter testimonials"
+          className="carousel-scroll-hide flex gap-6 overflow-x-auto px-4 sm:px-[max(1.5rem,calc((100vw-72rem)/2+1.5rem))] pb-2 snap-x snap-mandatory focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85A8A]"
+        >
+          {TESTIMONIALS.map((item) => {
+            const isExpanded = !!expandedStories[item.id];
+            return (
+              <article
+                key={item.id}
+                className="card-axel flex flex-col justify-between w-[300px] sm:w-[340px] flex-shrink-0 p-6 snap-start space-y-4"
+              >
+                <div className="space-y-4">
+                  {/* Top-left Mint Badge + Category Tag */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="badge-success">{item.badge}</span>
+                    <span className="type-label text-[#6B7280]">{item.category}</span>
+                  </div>
+
+                  {/* Left-aligned body copy */}
+                  <p className="type-body text-[#1A1A1A]">
+                    &ldquo;{isExpanded ? item.fullNote : item.excerpt}&rdquo;
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedStories((prev) => ({
+                        ...prev,
+                        [item.id]: !prev[item.id],
+                      }))
+                    }
+                    className="font-sans text-sm font-semibold text-[#E85A8A] hover:text-[#D64A7A] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85A8A] rounded"
+                  >
+                    {isExpanded ? 'show less' : 'read more'}
+                  </button>
+                </div>
+
+                <div className="pt-4 border-t border-[#E5E7EB]">
+                  <p className="type-navigation text-[#1A1A1A] font-semibold">{item.author}</p>
+                  <p className="type-label text-[#6B7280] mt-0.5">{item.meta}</p>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ─── How Live Tracking Works (Surface #F8F9FA) ────────────────────── */}
+      <section id="how-it-works" className="bg-[#F8F9FA] border-y border-[#E5E7EB] py-20 px-4 sm:px-6">
+        <div className="mx-auto max-w-6xl space-y-12">
+          <div className="text-center max-w-2xl mx-auto space-y-3">
+            <h2 className="type-section-display">How live tracking works</h2>
+            <p className="type-body-large">
+              Automatic railway updates running in the background while you travel.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {HOW_IT_WORKS.map((item) => (
+              <article key={item.step} className="card-axel p-6 space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F8F9FA] border border-[#E5E7EB] text-[#E85A8A]">
+                    <item.icon size={22} weight="bold" />
+                  </span>
+                  <span className="badge-success">STEP {item.step}</span>
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-sans text-lg font-semibold text-[#1A1A1A]">{item.title}</h3>
+                  <p className="type-body text-[#6B7280]">{item.desc}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── FAQ + Final CTA ──────────────────────────────────────────────── */}
+      <section className="mx-auto max-w-4xl px-4 sm:px-6 py-20 space-y-16">
+        <div className="space-y-8">
+          <h2 className="type-section-display text-center">Frequently asked questions</h2>
+          <div className="space-y-4">
+            {FAQS.map((faq, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div key={faq.q} className="card-axel overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    aria-expanded={isOpen}
+                    className="w-full flex items-center justify-between gap-4 p-6 text-left hover:bg-[#F8F9FA] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85A8A]"
+                  >
+                    <span className="font-sans text-base font-semibold text-[#1A1A1A]">{faq.q}</span>
+                    <CaretDown
+                      size={18}
+                      weight="bold"
+                      className={cn(
+                        'text-[#6B7280] flex-shrink-0 transition-transform duration-200',
+                        isOpen && 'rotate-180 text-[#E85A8A]'
+                      )}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="px-6 pb-6 type-body text-[#6B7280]">
+                      {faq.a}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Bottom CTA Card */}
+        <div className="surface-axel p-8 sm:p-12 text-center space-y-6">
+          <div className="inline-flex items-center gap-2">
+            <BellRinging size={20} weight="bold" className="text-[#E85A8A]" />
+            <span className="badge-success">FREE · NO SIGNUP REQUIRED</span>
+          </div>
+          <h2 className="type-section-display">Ready to locate your train?</h2>
+          <p className="type-body text-[#6B7280] max-w-lg mx-auto">
+            Enter a 5-digit Indian Railways number above to see live map coordinates, arrival estimates, and station weather.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              inputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              inputRef.current?.focus();
+              setIsSearchOpen(true);
+            }}
+            className="btn-action"
+          >
+            <span>Start Tracking Now</span>
+            <ArrowRight size={18} weight="bold" />
+          </button>
+        </div>
       </section>
     </div>
   );

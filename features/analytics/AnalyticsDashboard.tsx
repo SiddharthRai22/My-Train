@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { BarChart3, Activity, Route, Clock } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { ChartBar, TrendUp, Path, Clock } from '@phosphor-icons/react';
 import { LiveJourney } from '@/types/train';
 import { AnalyticsResponse } from '@/app/api/analytics/[id]/route';
 import { ElevationProfile } from './ElevationProfile';
@@ -11,29 +10,6 @@ import { cn } from '@/utils/cn';
 
 interface AnalyticsDashboardProps {
   journey: LiveJourney;
-}
-
-function AnimatedCounter({ value, suffix = '' }: { value: number; suffix?: string }) {
-  const [display, setDisplay] = useState(0);
-
-  useEffect(() => {
-    const duration = 800;
-    const start = Date.now();
-    const tick = () => {
-      const elapsed = Date.now() - start;
-      const progress = Math.min(elapsed / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
-      setDisplay(Math.round(eased * value));
-      if (progress < 1) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  }, [value]);
-
-  return (
-    <span className="font-mono text-2xl font-extrabold text-white">
-      {display.toLocaleString()}{suffix}
-    </span>
-  );
 }
 
 export function AnalyticsDashboard({ journey }: AnalyticsDashboardProps) {
@@ -60,90 +36,83 @@ export function AnalyticsDashboard({ journey }: AnalyticsDashboardProps) {
 
   if (loading || !analytics) {
     return (
-      <div className="space-y-4">
-        <div className="glass-card rounded-2xl border border-white/8 p-6 text-xs text-slate-500 text-center">
-          Computing journey analytics &amp; elevation profile from OpenTopography…
-        </div>
+      <div className="card-axel p-6 text-sm text-[#6B7280] text-center">
+        Computing journey analytics and elevation profile...
       </div>
     );
   }
 
-  // Delay history for mini bar chart
   const delayData = analytics.delayHistory.filter((d) => d.delayMinutes >= 0);
   const maxDelay = Math.max(...delayData.map((d) => d.delayMinutes), 1);
 
   return (
-    <div className="space-y-5">
-      {/* ─── Stat Cards ─── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <div className="space-y-6">
+      {/* Stat Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { icon: Route, color: 'text-blue-400', bg: 'bg-blue-500/10 border border-blue-500/15', label: 'Total Distance', value: analytics.totalDistanceKm, suffix: ' km' },
-          { icon: Activity, color: 'text-emerald-400', bg: 'bg-emerald-500/10 border border-emerald-500/15', label: 'Highest Point', value: analytics.highestElevationM, suffix: ' m' },
-          { icon: BarChart3, color: 'text-amber-400', bg: 'bg-amber-500/10 border border-amber-500/15', label: 'Covered', value: analytics.distanceCoveredKm, suffix: ' km' },
-          { icon: Clock, color: 'text-rose-400', bg: 'bg-rose-500/10 border border-rose-500/15', label: 'Delay', value: journey.delayMinutes, suffix: ' min' },
-        ].map(({ icon: Icon, color, bg, label, value, suffix }) => (
-          <motion.div
-            key={label}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="glass-card rounded-2xl border border-white/8 p-4 space-y-2"
-          >
-            <div className={cn('flex h-9 w-9 items-center justify-center rounded-xl', bg)}>
-              <Icon className={cn('h-4 w-4', color)} />
-            </div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</p>
-            <AnimatedCounter value={value} suffix={suffix} />
-          </motion.div>
+          { icon: Path, label: 'Total Distance', value: `${analytics.totalDistanceKm.toLocaleString()} km` },
+          { icon: TrendUp, label: 'Highest Point', value: `${analytics.highestElevationM.toLocaleString()} m` },
+          { icon: ChartBar, label: 'Covered', value: `${analytics.distanceCoveredKm.toLocaleString()} km` },
+          { icon: Clock, label: 'Delay', value: `${journey.delayMinutes} min` },
+        ].map(({ icon: Icon, label, value }) => (
+          <div key={label} className="surface-axel p-4 space-y-2">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFFFFF] border border-[#E5E7EB] text-[#E85A8A]">
+              <Icon size={18} weight="bold" />
+            </span>
+            <p className="type-label text-[#6B7280] uppercase">{label}</p>
+            <p className="font-sans text-xl font-bold text-[#1A1A1A]">{value}</p>
+          </div>
         ))}
       </div>
 
-      {/* ─── Elevation Profile ─── */}
-      <ElevationProfile data={analytics.elevationProfile} highestElevationM={analytics.highestElevationM} />
+      {/* Elevation Profile */}
+      <ElevationProfile
+        data={analytics.elevationProfile}
+        highestElevationM={analytics.highestElevationM}
+      />
 
-      {/* ─── Delay Bar Chart ─── */}
-      <div className="glass-card rounded-3xl border border-white/8 shadow-glass overflow-hidden">
-        <div className="flex items-center justify-between border-b border-white/6 px-6 py-4">
-          <h3 className="font-display font-bold text-base text-white flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-amber-400" />
-            Per-Station Delay History
+      {/* Delay Bar Chart */}
+      <div className="card-axel overflow-hidden">
+        <div className="flex items-center justify-between border-b border-[#E5E7EB] bg-[#F8F9FA] px-6 py-4">
+          <h3 className="font-sans text-base font-semibold text-[#1A1A1A] flex items-center gap-2">
+            <ChartBar size={18} weight="bold" className="text-[#E85A8A]" />
+            <span>Per-Station Delay History</span>
           </h3>
-          <span className={cn('text-xs font-bold font-mono', delayInfo.color)}>{delayInfo.text}</span>
+          <span className={cn('rounded px-2 py-1 type-label border', delayInfo.badgeBg)}>
+            {delayInfo.text}
+          </span>
         </div>
-        <div className="p-6 space-y-4">
 
+        <div className="p-6 space-y-3">
           {delayData.length > 0 ? (
-            <div className="space-y-2.5">
-              {delayData.slice(0, 12).map((d, i) => {
-                const widthPct = maxDelay > 0 ? Math.round((d.delayMinutes / maxDelay) * 100) : 0;
-                const barColor =
-                  d.delayMinutes === 0
-                    ? 'bg-gradient-to-r from-emerald-500 to-emerald-400'
-                    : d.delayMinutes < 15
-                    ? 'bg-gradient-to-r from-amber-500 to-amber-400'
-                    : 'bg-gradient-to-r from-rose-500 to-rose-400';
+            delayData.slice(0, 12).map((d, i) => {
+              const widthPct = maxDelay > 0 ? Math.round((d.delayMinutes / maxDelay) * 100) : 0;
+              const barColor =
+                d.delayMinutes === 0
+                  ? 'bg-[#00D09C]'
+                  : d.delayMinutes < 15
+                  ? 'bg-amber-400'
+                  : 'bg-[#E85A8A]';
 
-                return (
-                  <div key={i} className="flex items-center gap-3">
-                    <span className="w-20 truncate text-[11px] text-slate-500 text-right font-mono flex-shrink-0">
-                      {d.stationCode}
-                    </span>
-                    <div className="flex-1 h-3 rounded-full bg-white/6 overflow-hidden">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: `${Math.max(widthPct, d.delayMinutes === 0 ? 4 : 0)}%` }}
-                        transition={{ duration: 0.5, delay: i * 0.04 }}
-                        className={cn('h-full rounded-full', barColor)}
-                      />
-                    </div>
-                    <span className="w-14 text-[11px] font-mono font-semibold text-right flex-shrink-0 text-slate-400">
-                      {d.delayMinutes > 0 ? `+${d.delayMinutes}m` : 'On time'}
-                    </span>
+              return (
+                <div key={i} className="flex items-center gap-3">
+                  <span className="w-16 truncate type-label text-[#6B7280] text-right flex-shrink-0">
+                    {d.stationCode}
+                  </span>
+                  <div className="flex-1 h-3 rounded-full bg-[#F8F9FA] border border-[#E5E7EB] overflow-hidden">
+                    <div
+                      className={cn('h-full rounded-full transition-all duration-500', barColor)}
+                      style={{ width: `${Math.max(widthPct, d.delayMinutes === 0 ? 6 : 8)}%` }}
+                    />
                   </div>
-                );
-              })}
-            </div>
+                  <span className="w-16 text-xs font-semibold text-right flex-shrink-0 text-[#1A1A1A]">
+                    {d.delayMinutes > 0 ? `+${d.delayMinutes}m` : 'On Time'}
+                  </span>
+                </div>
+              );
+            })
           ) : (
-            <p className="text-xs text-slate-500">No delay history available.</p>
+            <p className="text-sm text-[#6B7280]">No delay history available.</p>
           )}
         </div>
       </div>

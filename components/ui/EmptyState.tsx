@@ -1,5 +1,5 @@
 import React from 'react';
-import { PackageOpen } from 'lucide-react';
+import { Package } from '@phosphor-icons/react/dist/ssr';
 import { cn } from '@/utils/cn';
 
 interface EmptyStateProps {
@@ -13,24 +13,17 @@ export function EmptyState({ title, description, action, className }: EmptyState
   return (
     <div
       className={cn(
-        'glass-card flex flex-col items-center justify-center rounded-3xl border border-white/8 p-14 text-center space-y-5',
+        'card-axel flex flex-col items-center justify-center p-12 text-center space-y-5',
         className
       )}
     >
-      {/* Icon with gradient background */}
-      <div className="relative flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-blue-500/15 to-cyan-500/10 border border-blue-500/15">
-        <PackageOpen className="h-9 w-9 text-blue-400/80" />
-        {/* Glow */}
-        <div className="absolute inset-0 rounded-3xl bg-blue-500/10 blur-lg" />
+      <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#E5E7EB] bg-[#F8F9FA] text-[#E85A8A]">
+        <Package size={28} weight="bold" />
       </div>
 
-      <div className="space-y-2">
-        {title && (
-          <h3 className="font-display font-bold text-lg text-white">{title}</h3>
-        )}
-        {description && (
-          <p className="text-sm text-slate-500 max-w-xs leading-relaxed">{description}</p>
-        )}
+      <div className="space-y-2 max-w-sm">
+        {title && <h3 className="font-sans text-lg font-semibold text-[#1A1A1A]">{title}</h3>}
+        {description && <p className="type-body text-[#6B7280]">{description}</p>}
       </div>
 
       {action && <div>{action}</div>}

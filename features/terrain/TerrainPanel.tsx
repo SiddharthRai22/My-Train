@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useRef } from 'react';
-import { Mountain, Loader2, MapPin } from 'lucide-react';
+import { Mountains, SpinnerGap, MapPin } from '@phosphor-icons/react';
 import { TerrainFeature } from '@/lib/overpass';
 import { TerrainCard } from './TerrainCard';
 
@@ -38,28 +38,28 @@ export function TerrainPanel({ trainId }: TerrainPanelProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2 font-bold text-lg text-slate-900 dark:text-white">
-        <Mountain className="h-5 w-5 text-emerald-500" />
-        <span>Terrain & Points of Interest</span>
-        <span className="ml-auto text-xs font-normal text-slate-400">via Overpass API</span>
+      <div className="flex items-center gap-2 font-sans text-lg font-semibold text-[#1A1A1A]">
+        <Mountains size={20} weight="bold" className="text-[#E85A8A]" />
+        <span>Terrain &amp; Points of Interest</span>
+        <span className="ml-auto type-label text-[#6B7280]">Overpass API</span>
       </div>
 
       {loading && (
-        <div className="glass-panel flex items-center gap-3 rounded-2xl p-5 text-sm text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin text-rail-blue" />
-          <span>Fetching bridges, rivers & terrain features along route…</span>
+        <div className="surface-axel flex items-center gap-3 p-5 text-sm text-[#6B7280]">
+          <SpinnerGap size={18} weight="bold" className="animate-spin text-[#E85A8A]" />
+          <span>Fetching bridges, rivers &amp; terrain features along route...</span>
         </div>
       )}
 
       {error && !loading && (
-        <div className="glass-panel rounded-2xl p-5 text-sm text-slate-500">
+        <div className="surface-axel p-5 text-sm text-[#6B7280]">
           Terrain data is temporarily unavailable. Try again later.
         </div>
       )}
 
       {!loading && !error && features.length === 0 && (
-        <div className="glass-panel flex items-center gap-3 rounded-2xl p-5 text-sm text-slate-500">
-          <MapPin className="h-4 w-4" />
+        <div className="surface-axel flex items-center gap-3 p-5 text-sm text-[#6B7280]">
+          <MapPin size={18} weight="bold" />
           <span>No terrain features found along this route.</span>
         </div>
       )}
@@ -67,8 +67,7 @@ export function TerrainPanel({ trainId }: TerrainPanelProps) {
       {!loading && features.length > 0 && (
         <div
           ref={scrollRef}
-          className="flex gap-3 overflow-x-auto pb-3"
-          style={{ scrollbarWidth: 'thin' }}
+          className="carousel-scroll-hide flex gap-4 overflow-x-auto pb-2"
         >
           {features.map((f, i) => (
             <TerrainCard key={`${f.type}-${f.name}-${i}`} feature={f} />

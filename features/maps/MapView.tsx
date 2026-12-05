@@ -2,12 +2,11 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
-import { Target, ZoomIn, ZoomOut } from 'lucide-react';
+import { Crosshair, MagnifyingGlassPlus, MagnifyingGlassMinus } from '@phosphor-icons/react';
 import { LiveJourney } from '@/types/train';
 import { useJourneyStore } from '@/store/journey';
 import { cn } from '@/utils/cn';
 
-// MapTiler key — NEXT_PUBLIC_ prefix means it is exposed to the browser safely
 const MAPTILER_KEY = process.env.NEXT_PUBLIC_MAPTILER_API_KEY || '';
 
 interface MapViewProps {
@@ -56,23 +55,22 @@ export default function MapView({ journey, className }: MapViewProps) {
   const followTrainMode = useJourneyStore((state) => state.followTrainMode);
   const setFollowTrainMode = useJourneyStore((state) => state.setFollowTrainMode);
 
-  // ─── Init map ─────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!mapContainerRef.current) return;
 
     const styleUrl = MAPTILER_KEY
-      ? `https://api.maptiler.com/maps/dataviz-dark/style.json?key=${MAPTILER_KEY}`
+      ? `https://api.maptiler.com/maps/dataviz-light/style.json?key=${MAPTILER_KEY}`
       : {
           version: 8 as const,
           sources: {
-            'carto-dark': {
+            'carto-light': {
               type: 'raster' as const,
-              tiles: ['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'],
+              tiles: ['https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png'],
               tileSize: 256,
               attribution: '© OpenStreetMap © CARTO',
             },
           },
-          layers: [{ id: 'carto-layer', type: 'raster' as const, source: 'carto-dark' }],
+          layers: [{ id: 'carto-layer', type: 'raster' as const, source: 'carto-light' }],
         };
 
     const center: [number, number] = [
@@ -85,7 +83,7 @@ export default function MapView({ journey, className }: MapViewProps) {
       style: styleUrl as any,
       center,
       zoom: 7,
-      pitch: 30,
+      pitch: 20,
     });
 
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
@@ -95,22 +93,19 @@ export default function MapView({ journey, className }: MapViewProps) {
       setMapLoaded(true);
     });
 
-    // Disable follow mode when user drags the map
     map.on('dragstart', () => setFollowTrainMode(false));
 
     return () => {
       map.remove();
       mapRef.current = null;
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ─── Update map contents when journey or mapLoaded changes ─────────────────
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
 
-    // Build coordinate array from routeGeometry or station coords
     const coords: [number, number][] =
       journey.routeGeometry ||
       journey.stations
@@ -119,7 +114,6 @@ export default function MapView({ journey, className }: MapViewProps) {
 
     if (coords.length < 2) return;
 
-    // ─ Route GeoJSON Source & Layers ─
     const routeGeoJSON: GeoJSON.Feature<GeoJSON.LineString> = {
       type: 'Feature',
       properties: {},
@@ -131,26 +125,23 @@ export default function MapView({ journey, className }: MapViewProps) {
     } else {
       map.addSource('route', { type: 'geojson', data: routeGeoJSON });
 
-      // Glow / halo layer
       map.addLayer({
         id: 'route-glow',
         type: 'line',
         source: 'route',
         layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: { 'line-color': '#0284c7', 'line-width': 12, 'line-opacity': 0.2, 'line-blur': 8 },
+        paint: { 'line-color': '#E85A8A', 'line-width': 10, 'line-opacity': 0.16 },
       });
 
-      // Main route line
       map.addLayer({
         id: 'route-line',
         type: 'line',
         source: 'route',
         layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: { 'line-color': '#38bdf8', 'line-width': 3.5 },
+        paint: { 'line-color': '#E85A8A', 'line-width': 3.5 },
       });
     }
 
-    // ─ Train Marker ─
     let trainLng = journey.currentLocation?.lng;
     let trainLat = journey.currentLocation?.lat;
 
@@ -165,18 +156,18 @@ export default function MapView({ journey, className }: MapViewProps) {
       const el = document.createElement('div');
       el.innerHTML = `
         <div class="relative flex items-center justify-center w-10 h-10">
-          <div class="absolute inset-0 rounded-full bg-sky-500/30 animate-ping"></div>
-          <div class="relative flex h-9 w-9 items-center justify-center rounded-full bg-sky-500 text-white border-2 border-white shadow-lg text-lg">
-            🚄
+          <div class="absolute inset-0 rounded-full bg-[#E85A8A]/25 animate-ping"></div>
+          <div class="relative flex h-9 w-9 items-center justify-center rounded-full bg-[#E85A8A] text-white border-2 border-white shadow-md text-base">
+            🚆
           </div>
         </div>`;
 
       const popup = new maplibregl.Popup({ offset: 16, closeButton: false }).setHTML(`
-        <div class="p-2 font-sans">
+        <div class="p-2 font-sans text-[#1A1A1A]">
           <div class="font-bold text-xs">${journey.name}</div>
-          <div class="text-[11px] text-gray-500">#${journey.number}</div>
-          <div class="text-[11px] font-semibold text-sky-600 mt-0.5">
-            ${journey.speedKmh} km/h · Delay: ${journey.delayMinutes > 0 ? '+' + journey.delayMinutes + 'm' : 'On time'}
+          <div class="text-[11px] text-[#6B7280]">#${journey.number}</div>
+          <div class="text-[11px] font-semibold text-[#E85A8A] mt-0.5">
+            ${journey.speedKmh} km/h · ${journey.delayMinutes > 0 ? '+' + journey.delayMinutes + 'm late' : 'On time'}
           </div>
         </div>`);
 
@@ -188,7 +179,6 @@ export default function MapView({ journey, className }: MapViewProps) {
       markerRef.current.setLngLat([trainLng, trainLat]);
     }
 
-    // ─ Station Markers ─
     stationMarkersRef.current.forEach((m) => m.remove());
     stationMarkersRef.current = [];
 
@@ -199,17 +189,21 @@ export default function MapView({ journey, className }: MapViewProps) {
       const isCurrent = st.status === 'current';
 
       el.innerHTML = `<div class="rounded-full border-2 border-white shadow-sm cursor-pointer transition-transform hover:scale-150 ${
-        isCurrent ? 'h-4 w-4 bg-sky-500 ring-4 ring-sky-500/30' : isPassed ? 'h-2.5 w-2.5 bg-emerald-500' : 'h-2.5 w-2.5 bg-slate-400'
+        isCurrent
+          ? 'h-4 w-4 bg-[#E85A8A] ring-4 ring-[#E85A8A]/25'
+          : isPassed
+          ? 'h-2.5 w-2.5 bg-[#00D09C]'
+          : 'h-2.5 w-2.5 bg-[#6B7280]'
       }"></div>`;
 
       const popup = new maplibregl.Popup({ offset: 10, closeButton: false }).setHTML(`
-        <div class="p-2 font-sans">
+        <div class="p-2 font-sans text-[#1A1A1A]">
           <div class="font-bold text-xs">${st.name} (${st.code})</div>
-          <div class="text-[11px] text-gray-500 mt-0.5">${st.distanceKm} km from origin</div>
-          <div class="text-[11px] font-semibold mt-0.5 ${st.delayMinutes > 0 ? 'text-amber-600' : 'text-emerald-600'}">
+          <div class="text-[11px] text-[#6B7280] mt-0.5">${st.distanceKm} km from origin</div>
+          <div class="text-[11px] font-semibold mt-0.5 ${st.delayMinutes > 0 ? 'text-amber-700' : 'text-[#059669]'}">
             ${st.delayMinutes > 0 ? `+${st.delayMinutes}m delay` : 'On time'}
           </div>
-          ${st.platform ? `<div class="text-[11px] text-gray-500">Platform ${st.platform}</div>` : ''}
+          ${st.platform ? `<div class="text-[11px] text-[#6B7280]">Platform ${st.platform}</div>` : ''}
         </div>`);
 
       const marker = new maplibregl.Marker({ element: el, anchor: 'center' })
@@ -219,13 +213,11 @@ export default function MapView({ journey, className }: MapViewProps) {
       stationMarkersRef.current.push(marker);
     });
 
-    // ─ Camera ─
     if (followTrainMode) {
       map.easeTo({ center: [trainLng, trainLat], duration: 800 });
     }
   }, [journey, mapLoaded, followTrainMode, setFollowTrainMode]);
 
-  // ─── Controls ──────────────────────────────────────────────────────────────
   const recenter = () => {
     setFollowTrainMode(true);
     mapRef.current?.easeTo({
@@ -236,41 +228,48 @@ export default function MapView({ journey, className }: MapViewProps) {
   };
 
   return (
-    <div className={cn('relative overflow-hidden rounded-3xl shadow-glass', className)}>
+    <div className={cn('relative overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#F8F9FA]', className)}>
       <div ref={mapContainerRef} className="h-full w-full min-h-[420px]" />
 
-      {/* Floating Controls */}
+      {/* Floating Map Controls */}
       <div className="absolute top-4 right-4 flex flex-col gap-2 z-10">
         {[
-          { icon: ZoomIn, action: () => mapRef.current?.zoomIn(), title: 'Zoom In' },
-          { icon: ZoomOut, action: () => mapRef.current?.zoomOut(), title: 'Zoom Out' },
-          { icon: Target, action: recenter, title: 'Center on Train', isActive: followTrainMode },
+          { icon: MagnifyingGlassPlus, action: () => mapRef.current?.zoomIn(), title: 'Zoom In' },
+          { icon: MagnifyingGlassMinus, action: () => mapRef.current?.zoomOut(), title: 'Zoom Out' },
+          { icon: Crosshair, action: recenter, title: 'Center on Train', isActive: followTrainMode },
         ].map(({ icon: Icon, action, title, isActive }) => (
           <button
             key={title}
+            type="button"
             onClick={action}
             title={title}
+            aria-label={title}
             className={cn(
-              'glass-panel flex h-10 w-10 items-center justify-center rounded-xl shadow-md transition-all hover:scale-105',
-              isActive ? 'bg-rail-blue text-white shadow-glow border-rail-blue' : 'text-slate-700 dark:text-slate-200'
+              'flex h-10 w-10 items-center justify-center rounded-full border shadow-subtle transition-colors',
+              isActive
+                ? 'bg-[#E85A8A] border-[#E85A8A] text-white'
+                : 'bg-[#FFFFFF] border-[#E5E7EB] text-[#1A1A1A] hover:border-[#E85A8A] hover:text-[#E85A8A]'
             )}
           >
-            <Icon className="h-4 w-4" />
+            <Icon size={18} weight="bold" />
           </button>
         ))}
       </div>
 
-      {/* Follow Mode Badge */}
+      {/* Follow Mode Pill */}
       <div className="absolute bottom-4 left-4 z-10">
         <button
+          type="button"
           onClick={() => setFollowTrainMode(!followTrainMode)}
           className={cn(
-            'glass-panel flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold shadow-md transition-all',
-            followTrainMode ? 'text-rail-blue border-rail-blue/30' : 'text-slate-500'
+            'flex items-center gap-2 rounded-full border px-3.5 py-2 type-label shadow-subtle transition-colors',
+            followTrainMode
+              ? 'bg-[#00D09C] border-[#00D09C] text-[#1A1A1A]'
+              : 'bg-[#FFFFFF] border-[#E5E7EB] text-[#6B7280] hover:text-[#1A1A1A]'
           )}
         >
-          <span className={cn('h-2 w-2 rounded-full', followTrainMode ? 'bg-rail-blue animate-ping' : 'bg-slate-400')} />
-          {followTrainMode ? 'Following Train' : 'Camera Free'}
+          <span className={cn('h-2 w-2 rounded-full', followTrainMode ? 'bg-[#1A1A1A]' : 'bg-[#6B7280]')} />
+          <span>{followTrainMode ? 'Following Train' : 'Camera Free'}</span>
         </button>
       </div>
     </div>
